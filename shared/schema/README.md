@@ -1,8 +1,8 @@
 # Skjema (sannhetskilde)
 
 JSON Schema 2020-12 for hver Firestore-samling, `common.schema.json` med felles
-byggeklosser (ID, tid, trinn, fag, statuser) og `callables.json` med kontrakten for
-callable functions. Se decisions/0006.
+byggeklosser (ID, tid, trinn, fag, statuser, og `AuthClaims` for roller) og
+`callables.json` med kontrakten for callable functions. Se decisions/0006 og 0009.
 
 | Fil | Type | Samling |
 |---|---|---|
@@ -21,6 +21,7 @@ callable functions. Se decisions/0006.
 | `availability.schema.json` | Availability | availability |
 | `decision.schema.json` | Decision | decisions |
 | `escalation.schema.json` | Escalation | escalations |
+| `callResult.schema.json` | CallResult | callResults (bare functions, decisions/0009) |
 | `callables.json` | `<Navn>Request` og `<Navn>Response` | (callable functions) |
 
 Etter en endring: kjør `npm run gen:types` i `functions/` og commit de genererte

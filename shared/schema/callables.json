@@ -98,6 +98,46 @@
       "properties": {
         "ok": { "const": true }
       }
+    },
+    "RunMatchingNowRequest": {
+      "title": "RunMatchingNowRequest",
+      "description": "Admin only. Runs the next wave for every open shift at the school. Until the wave tick in step 7 this is how matching is started.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schoolId"],
+      "properties": {
+        "schoolId": { "$ref": "common.schema.json#/$defs/DocumentId" }
+      }
+    },
+    "RunMatchingNowResponse": {
+      "title": "RunMatchingNowResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "shifts"],
+      "properties": {
+        "runId": {
+          "description": "Null when there was nothing to match.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "title": "MatchingRunShift",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["shiftId", "wave", "offers", "written"],
+            "properties": {
+              "shiftId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "wave": { "type": "integer", "minimum": 1 },
+              "offers": { "type": "integer", "minimum": 0 },
+              "written": {
+                "description": "False when the shift changed while the run was computed, so nothing was written for it.",
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

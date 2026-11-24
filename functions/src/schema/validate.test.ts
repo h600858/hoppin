@@ -8,6 +8,7 @@ import {
   type SchemaName,
   type ValidationResult,
   validate,
+  validateAuthClaims,
   validateCallable,
 } from "./validate";
 
@@ -32,6 +33,7 @@ const models: SchemaName[] = [
   "availability",
   "decision",
   "escalation",
+  "callResult",
 ];
 
 function errorsOf(result: ValidationResult<unknown>): string[] {
@@ -68,6 +70,18 @@ describe("callables contract", () => {
   it("has examples for every definition in callables.json", () => {
     const callables = schemas.find((s) => s.title === "Callables")!;
     expect(Object.keys(fixture).sort()).toEqual(Object.keys(callables.$defs).sort());
+  });
+});
+
+describe("auth claims", () => {
+  const fixture = readFixture("claims/authClaims.json") as ExampleSet;
+
+  it.each(fixture.valid.map((doc, i) => [i, doc] as const))("accepts valid example %i", (_, doc) => {
+    expect(errorsOf(validateAuthClaims(doc))).toEqual([]);
+  });
+
+  it.each(fixture.invalid.map(({ why, doc }) => [why, doc] as const))("rejects: %s", (_, doc) => {
+    expect(validateAuthClaims(doc).ok).toBe(false);
   });
 });
 

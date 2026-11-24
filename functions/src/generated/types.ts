@@ -63,6 +63,10 @@ export type OfferStatus =
   "queued" | "sent" | "accepted" | "declined" | "expired" | "superseded" | "withdrawn" | "undone";
 export type SubstituteStatus = "active" | "paused" | "left";
 export type Channel = "push" | "sms";
+/**
+ * Custom claims on a Firebase Auth user (decisions/0009). Set by functions at first login (step 6). Firestore rules and callables read rights from here.
+ */
+export type AuthClaims = StaffClaims | SubstituteClaims;
 export type HardFilterName =
   | "police_certificate"
   | "inactive"
@@ -85,6 +89,8 @@ export interface AllSchemas {
   DeclineOfferResponse?: DeclineOfferResponse;
   WithdrawAbsenceRequest?: WithdrawAbsenceRequest;
   WithdrawAbsenceResponse?: WithdrawAbsenceResponse;
+  RunMatchingNowRequest?: RunMatchingNowRequest;
+  RunMatchingNowResponse?: RunMatchingNowResponse;
   DocumentId?: DocumentId;
   Instant?: Instant;
   LocalDate?: LocalDate;
@@ -99,9 +105,11 @@ export interface AllSchemas {
   OfferStatus?: OfferStatus;
   SubstituteStatus?: SubstituteStatus;
   Channel?: Channel;
+  AuthClaims?: AuthClaims;
   Absence?: Absence;
   Assignment?: Assignment;
   Availability?: Availability;
+  CallResult?: CallResult;
   Decision?: Decision;
   Escalation?: Escalation;
   Offer?: Offer;
@@ -148,6 +156,51 @@ export interface WithdrawAbsenceRequest {
 }
 export interface WithdrawAbsenceResponse {
   ok: true;
+}
+/**
+ * Admin only. Runs the next wave for every open shift at the school. Until the wave tick in step 7 this is how matching is started.
+ */
+export interface RunMatchingNowRequest {
+  schoolId: DocumentId;
+}
+export interface RunMatchingNowResponse {
+  /**
+   * Null when there was nothing to match.
+   */
+  runId: DocumentId | null;
+  shifts: MatchingRunShift[];
+}
+export interface MatchingRunShift {
+  shiftId: DocumentId;
+  wave: number;
+  offers: number;
+  /**
+   * False when the shift changed while the run was computed, so nothing was written for it.
+   */
+  written: boolean;
+}
+export interface StaffClaims {
+  tenantId: DocumentId;
+  /**
+   * @minItems 1
+   */
+  schoolIds: DocumentId[];
+  role: "staff";
+  staffId: DocumentId;
+  /**
+   * May use the admin web app for the schools in schoolIds (staff.isSchoolAdmin).
+   */
+  admin: boolean;
+}
+export interface SubstituteClaims {
+  tenantId: DocumentId;
+  /**
+   * @minItems 1
+   */
+  schoolIds: DocumentId[];
+  role: "substitute";
+  substituteId: DocumentId;
+  admin: false;
 }
 /**
  * A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11).
@@ -221,6 +274,17 @@ export interface Availability {
    * substitute: set in the app or via the SMS answer page. admin: set in the admin web app.
    */
   source: "substitute" | "admin";
+  createdAt: Instant;
+}
+/**
+ * The stored answer to a callable called with an idempotency key (decisions/0009). Collection: callResults. Document ID is the SHA-256 of caller and key, so the same key from another user never collides. callerId is the substitute who called. Written only by functions. Old documents are deleted in step 7.
+ */
+export interface CallResult {
+  tenantId: DocumentId;
+  callable: "claimShift";
+  callerId: DocumentId;
+  offerId: DocumentId;
+  response: ClaimShiftResponse;
   createdAt: Instant;
 }
 /**

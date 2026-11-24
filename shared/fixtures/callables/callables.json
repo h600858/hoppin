@@ -175,5 +175,80 @@
         }
       }
     ]
+  },
+  "RunMatchingNowRequest": {
+    "valid": [
+      {
+        "schoolId": "bjorkelia"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "schoolId is required",
+        "doc": {}
+      },
+      {
+        "why": "no extra fields",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "wave": 2
+        }
+      }
+    ]
+  },
+  "RunMatchingNowResponse": {
+    "valid": [
+      {
+        "runId": "3f2a9c0d1e4b5a6c7d8e",
+        "shifts": [
+          {
+            "shiftId": "shift-001",
+            "wave": 1,
+            "offers": 3,
+            "written": true
+          },
+          {
+            "shiftId": "shift-002",
+            "wave": 2,
+            "offers": 0,
+            "written": false
+          }
+        ]
+      },
+      {
+        "runId": null,
+        "shifts": []
+      }
+    ],
+    "invalid": [
+      {
+        "why": "offers cannot be negative",
+        "doc": {
+          "runId": "r1",
+          "shifts": [
+            {
+              "shiftId": "s1",
+              "wave": 1,
+              "offers": -1,
+              "written": true
+            }
+          ]
+        }
+      },
+      {
+        "why": "wave starts at 1",
+        "doc": {
+          "runId": "r1",
+          "shifts": [
+            {
+              "shiftId": "s1",
+              "wave": 0,
+              "offers": 1,
+              "written": true
+            }
+          ]
+        }
+      }
+    ]
   }
 }

@@ -95,6 +95,51 @@
       "title": "Channel",
       "type": "string",
       "enum": ["push", "sms"]
+    },
+    "AuthClaims": {
+      "title": "AuthClaims",
+      "description": "Custom claims on a Firebase Auth user (decisions/0009). Set by functions at first login (step 6). Firestore rules and callables read rights from here.",
+      "oneOf": [
+        {
+          "title": "StaffClaims",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tenantId", "schoolIds", "role", "staffId", "admin"],
+          "properties": {
+            "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+            "schoolIds": {
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "role": { "const": "staff" },
+            "staffId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+            "admin": {
+              "description": "May use the admin web app for the schools in schoolIds (staff.isSchoolAdmin).",
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "title": "SubstituteClaims",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tenantId", "schoolIds", "role", "substituteId", "admin"],
+          "properties": {
+            "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+            "schoolIds": {
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "role": { "const": "substitute" },
+            "substituteId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+            "admin": { "const": false }
+          }
+        }
+      ]
     }
   }
 }

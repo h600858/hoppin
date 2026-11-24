@@ -260,6 +260,45 @@ export const schemas = [
   },
   {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.innhopp.no/callResult.schema.json",
+    "title": "CallResult",
+    "description": "The stored answer to a callable called with an idempotency key (decisions/0009). Collection: callResults. Document ID is the SHA-256 of caller and key, so the same key from another user never collides. callerId is the substitute who called. Written only by functions. Old documents are deleted in step 7.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tenantId",
+      "callable",
+      "callerId",
+      "offerId",
+      "response",
+      "createdAt"
+    ],
+    "properties": {
+      "tenantId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "callable": {
+        "type": "string",
+        "enum": [
+          "claimShift"
+        ]
+      },
+      "callerId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "offerId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "response": {
+        "$ref": "callables.json#/$defs/ClaimShiftResponse"
+      },
+      "createdAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      }
+    }
+  },
+  {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/callables.json",
     "title": "Callables",
     "description": "Contract for the callable functions. Each callable has a <Name>Request and a <Name>Response definition. Callables validate their input against the request definition (step 4).",
@@ -413,6 +452,73 @@ export const schemas = [
             "const": true
           }
         }
+      },
+      "RunMatchingNowRequest": {
+        "title": "RunMatchingNowRequest",
+        "description": "Admin only. Runs the next wave for every open shift at the school. Until the wave tick in step 7 this is how matching is started.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schoolId"
+        ],
+        "properties": {
+          "schoolId": {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          }
+        }
+      },
+      "RunMatchingNowResponse": {
+        "title": "RunMatchingNowResponse",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runId",
+          "shifts"
+        ],
+        "properties": {
+          "runId": {
+            "description": "Null when there was nothing to match.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "title": "MatchingRunShift",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "shiftId",
+                "wave",
+                "offers",
+                "written"
+              ],
+              "properties": {
+                "shiftId": {
+                  "$ref": "common.schema.json#/$defs/DocumentId"
+                },
+                "wave": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "offers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "written": {
+                  "description": "False when the shift changed while the run was computed, so nothing was written for it.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -547,6 +653,81 @@ export const schemas = [
         "enum": [
           "push",
           "sms"
+        ]
+      },
+      "AuthClaims": {
+        "title": "AuthClaims",
+        "description": "Custom claims on a Firebase Auth user (decisions/0009). Set by functions at first login (step 6). Firestore rules and callables read rights from here.",
+        "oneOf": [
+          {
+            "title": "StaffClaims",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tenantId",
+              "schoolIds",
+              "role",
+              "staffId",
+              "admin"
+            ],
+            "properties": {
+              "tenantId": {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              "schoolIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/DocumentId"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "role": {
+                "const": "staff"
+              },
+              "staffId": {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              "admin": {
+                "description": "May use the admin web app for the schools in schoolIds (staff.isSchoolAdmin).",
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "title": "SubstituteClaims",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tenantId",
+              "schoolIds",
+              "role",
+              "substituteId",
+              "admin"
+            ],
+            "properties": {
+              "tenantId": {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              "schoolIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/DocumentId"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "role": {
+                "const": "substitute"
+              },
+              "substituteId": {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              "admin": {
+                "const": false
+              }
+            }
+          }
         ]
       }
     }

@@ -1,0 +1,44 @@
+{
+  "valid": [
+    {
+      "tenantId": "fjellvik",
+      "callable": "claimShift",
+      "callerId": "sub-kari",
+      "offerId": "shift-001_sub-kari",
+      "response": { "ok": true, "undoUntil": "2026-11-19T05:41:00.000Z" },
+      "createdAt": "2026-11-19T05:40:00.000Z"
+    },
+    {
+      "tenantId": "fjellvik",
+      "callable": "claimShift",
+      "callerId": "sub-per",
+      "offerId": "shift-001_sub-per",
+      "response": { "ok": false, "reason": "allerede_tatt" },
+      "createdAt": "2026-11-19T05:40:01.000Z"
+    }
+  ],
+  "invalid": [
+    {
+      "why": "only claimShift stores results",
+      "doc": {
+        "tenantId": "fjellvik",
+        "callable": "declineOffer",
+        "callerId": "sub-kari",
+        "offerId": "shift-001_sub-kari",
+        "response": { "ok": true, "undoUntil": "2026-11-19T05:41:00.000Z" },
+        "createdAt": "2026-11-19T05:40:00.000Z"
+      }
+    },
+    {
+      "why": "the response must follow the contract",
+      "doc": {
+        "tenantId": "fjellvik",
+        "callable": "claimShift",
+        "callerId": "sub-kari",
+        "offerId": "shift-001_sub-kari",
+        "response": { "ok": false, "reason": "for_sent" },
+        "createdAt": "2026-11-19T05:40:00.000Z"
+      }
+    }
+  ]
+}

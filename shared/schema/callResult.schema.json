@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.innhopp.no/callResult.schema.json",
+  "title": "CallResult",
+  "description": "The stored answer to a callable called with an idempotency key (decisions/0009). Collection: callResults. Document ID is the SHA-256 of caller and key, so the same key from another user never collides. callerId is the substitute who called. Written only by functions. Old documents are deleted in step 7.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "callable", "callerId", "offerId", "response", "createdAt"],
+  "properties": {
+    "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "callable": { "type": "string", "enum": ["claimShift"] },
+    "callerId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "offerId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "response": { "$ref": "callables.json#/$defs/ClaimShiftResponse" },
+    "createdAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  }
+}

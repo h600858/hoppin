@@ -4,7 +4,9 @@ import { schemas } from "../generated/schemas";
 import type {
   Absence,
   Assignment,
+  AuthClaims,
   Availability,
+  CallResult,
   ClaimShiftRequest,
   ClaimShiftResponse,
   Decision,
@@ -12,6 +14,8 @@ import type {
   DeclineOfferResponse,
   Escalation,
   Offer,
+  RunMatchingNowRequest,
+  RunMatchingNowResponse,
   School,
   SchoolConfig,
   Shift,
@@ -44,6 +48,7 @@ export interface SchemaTypes {
   availability: Availability;
   decision: Decision;
   escalation: Escalation;
+  callResult: CallResult;
 }
 
 export type SchemaName = keyof SchemaTypes;
@@ -58,6 +63,8 @@ export interface CallableTypes {
   DeclineOfferResponse: DeclineOfferResponse;
   WithdrawAbsenceRequest: WithdrawAbsenceRequest;
   WithdrawAbsenceResponse: WithdrawAbsenceResponse;
+  RunMatchingNowRequest: RunMatchingNowRequest;
+  RunMatchingNowResponse: RunMatchingNowResponse;
 }
 
 export type CallableDefinition = keyof CallableTypes;
@@ -102,4 +109,13 @@ export function validateCallable<K extends CallableDefinition>(
   data: unknown,
 ): ValidationResult<CallableTypes[K]> {
   return check<CallableTypes[K]>(`${BASE}/callables.json#/$defs/${name}`, data);
+}
+
+/**
+ * Validates the custom claims of a Firebase Auth user against AuthClaims in
+ * common.schema.json (decisions/0009). Pass only the custom keys, not the
+ * whole token, because the token also holds standard keys like iat and sub.
+ */
+export function validateAuthClaims(data: unknown): ValidationResult<AuthClaims> {
+  return check<AuthClaims>(`${BASE}/common.schema.json#/$defs/AuthClaims`, data);
 }

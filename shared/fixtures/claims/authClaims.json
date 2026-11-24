@@ -1,0 +1,67 @@
+{
+  "valid": [
+    {
+      "tenantId": "fjellvik",
+      "schoolIds": ["bjorkelia"],
+      "role": "staff",
+      "staffId": "staff-anne",
+      "admin": false
+    },
+    {
+      "tenantId": "fjellvik",
+      "schoolIds": ["bjorkelia"],
+      "role": "staff",
+      "staffId": "staff-rektor",
+      "admin": true
+    },
+    {
+      "tenantId": "fjellvik",
+      "schoolIds": ["bjorkelia", "nordli"],
+      "role": "substitute",
+      "substituteId": "sub-kari",
+      "admin": false
+    }
+  ],
+  "invalid": [
+    {
+      "why": "a substitute is never admin",
+      "doc": {
+        "tenantId": "fjellvik",
+        "schoolIds": ["bjorkelia"],
+        "role": "substitute",
+        "substituteId": "sub-kari",
+        "admin": true
+      }
+    },
+    {
+      "why": "staff need staffId, not substituteId",
+      "doc": {
+        "tenantId": "fjellvik",
+        "schoolIds": ["bjorkelia"],
+        "role": "staff",
+        "substituteId": "sub-kari",
+        "admin": false
+      }
+    },
+    {
+      "why": "at least one school",
+      "doc": {
+        "tenantId": "fjellvik",
+        "schoolIds": [],
+        "role": "staff",
+        "staffId": "staff-anne",
+        "admin": false
+      }
+    },
+    {
+      "why": "unknown role",
+      "doc": {
+        "tenantId": "fjellvik",
+        "schoolIds": ["bjorkelia"],
+        "role": "rektor",
+        "staffId": "staff-anne",
+        "admin": true
+      }
+    }
+  ]
+}
