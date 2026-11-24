@@ -17,8 +17,10 @@ export default defineConfig({
             test: {
                 name: "emulator",
                 include: ["src/**/*.emulator.test.ts"],
-                testTimeout: 15_000, 
-            }// emulator tests can be slow
+                // emulator tests can be slow, and seeding Bjørkelia in beforeEach takes a moment
+                testTimeout: 15_000,
+                hookTimeout: 30_000,
+            }
         },
     ],
 }, 

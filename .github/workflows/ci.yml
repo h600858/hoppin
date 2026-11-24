@@ -55,8 +55,10 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  rules:
-    name: Firestore-regler (emulator)
+  emulator:
+    # Regeltestene og transaksjonstestene (claimShift, runMatching ...) mot
+    # Firestore-emulatoren. Hver testfil har sitt eget demo-prosjekt.
+    name: Emulatortester (regler og transaksjoner)
     runs-on: ubuntu-latest
     defaults:
       run:
