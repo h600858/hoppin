@@ -1,0 +1,86 @@
+import type { Firestore } from "firebase-admin/firestore";
+import { docRef } from "../data/collections";
+import { createDoc, readDocs } from "../data/docs";
+import type { Clock } from "../domain/clock";
+import { sha256 } from "../domain/ids";
+import { planMatchingWrites, type RunContext, type ShiftPlan } from "../domain/matching_plan";
+import type { RunMatchingNowResponse } from "../generated/types";
+import { canonicalInput, match } from "../matching";
+import { loadMatchingInput } from "./load_matching_input";
+import { transitionShift } from "./transition";
+
+// One matching run for one school: the next wave for every open shift.
+//
+//   1. Read the input (load_matching_input.ts), outside a transaction.
+//   2. match(), the pure engine, and SHA-256 of canonicalInput() (rule 8).
+//   3. Plan the writes (domain/matching_plan.ts).
+//   4. Write in one transaction, guarded per shift: the shift must still have
+//      the status it had in step 1, and the decision for this wave must not
+//      exist yet. A shift that fails the guard is skipped, and the others are
+//      written. Skipping is always safe: it only frees candidates.
+//
+// The decision ID is {shiftId}_{wave}, so two runs that read the same input
+// at the same time compete for the same decision document. The transaction
+// lets exactly one of them write it.
+//
+// In step 4 the run is started by an admin with runMatchingNow. The wave tick
+// in step 7 will call the same function with actor "system".
+
+export interface RunMatchingDeps {
+  db: Firestore;
+  clock: Clock;
+}
+
+export async function runMatching(
+  deps: RunMatchingDeps,
+  schoolId: string,
+  actor: Pick<RunContext, "actor" | "actorId">,
+): Promise<RunMatchingNowResponse> {
+  const { db } = deps;
+  const now = deps.clock.now().toISOString();
+
+  const input = await loadMatchingInput(db, schoolId, now);
+  if (input === null) {
+    return { runId: null, shifts: [] };
+  }
+  const result = match(input);
+  const inputHash = sha256(canonicalInput(input));
+  const plan = planMatchingWrites(input, result, { inputHash, ...actor });
+
+  const written = await db.runTransaction(async (tx) => {
+    // Reads first: the shifts and the decision documents this run wants to create.
+    const current = await readDocs(db, "shift", plan.shifts.map((p) => docRef(db, "shift", p.shiftId)), tx);
+    const existing = await readDocs(db, "decision", plan.shifts.map((p) => docRef(db, "decision", p.decision.id)), tx);
+
+    const ok = new Set<string>();
+    for (const shiftPlan of plan.shifts) {
+      const shift = current.find((s) => s.id === shiftPlan.shiftId);
+      if (shift === undefined || !stillValid(shiftPlan, shift.data.status, existing.map((d) => d.id))) {
+        continue;
+      }
+      ok.add(shiftPlan.shiftId);
+      createDoc(tx, "decision", docRef(db, "decision", shiftPlan.decision.id), shiftPlan.decision.data);
+      for (const offer of shiftPlan.offers) {
+        createDoc(tx, "offer", docRef(db, "offer", offer.id), offer.data);
+      }
+      if (shiftPlan.transition !== null) {
+        transitionShift(tx, db, shift, shiftPlan.transition, now);
+      }
+    }
+    return ok;
+  });
+
+  return {
+    runId: plan.runId,
+    shifts: plan.shifts.map((p) => ({
+      shiftId: p.shiftId,
+      wave: p.wave,
+      offers: written.has(p.shiftId) ? p.offers.length : 0,
+      written: written.has(p.shiftId),
+    })),
+  };
+}
+
+function stillValid(plan: ShiftPlan, status: string, existingDecisionIds: string[]): boolean {
+  return status === plan.expectedStatus && !existingDecisionIds.includes(plan.decision.id);
+}

@@ -1,0 +1,161 @@
+import type { Firestore } from "firebase-admin/firestore";
+import { isoToTimestamp } from "../data/codec";
+import { collection, docRef } from "../data/collections";
+import { type Doc, readDoc, readDocs, readQuery } from "../data/docs";
+import type { Shift } from "../generated/types";
+import type { BusyPeriod, Candidate, MatchingInput, ShiftToFill } from "../matching";
+import type { SchemaTypes } from "../schema/validate";
+
+// Reads everything match() needs for one school. The engine is pure (rule 1),
+// so this is where Firestore meets matching. The reads happen outside a
+// transaction: the input is a snapshot, and runMatching guards the write
+// (see run_matching.ts).
+//
+// Which shifts:     pending and offering at the school, not yet ended, and
+//                   not past their deadline (those wait for escalation, step 8).
+// Which wave:       one more than the highest decision for the shift.
+// Which candidates: substitutes at the school, or the whole tenant when the
+//                   school shares its pool (decisions/0008 leaves this to us).
+//                   Inactive ones are included on purpose: the engine excludes
+//                   them and the decision shows why.
+
+/** Firestore allows at most 30 values in an "in" filter. */
+const IN_LIMIT = 30;
+
+export async function loadMatchingInput(
+  db: Firestore,
+  schoolId: string,
+  now: string,
+): Promise<MatchingInput | null> {
+  const school = await readDoc("school", docRef(db, "school", schoolId));
+  const config = await readDoc("schoolConfig", docRef(db, "schoolConfig", schoolId));
+  if (school === null || config === null) {
+    throw new Error(`School ${schoolId} or its configuration is missing`);
+  }
+  const tenantId = school.data.tenantId;
+
+  // 1. Shifts to fill.
+  const open = await readQuery(
+    "shift",
+    collection(db, "shift").where("schoolId", "==", schoolId).where("status", "in", ["pending", "offering"]),
+  );
+  const shifts = open.filter((s) => isOpenForMatching(s.data, now));
+  if (shifts.length === 0) {
+    return null;
+  }
+  const shiftIds = shifts.map((s) => s.id);
+
+  // 2. Earlier waves and earlier offers on those shifts.
+  const decisions = await queryIn(db, "decision", "shiftId", shiftIds);
+  const offersOnShifts = await queryIn(db, "offer", "shiftId", shiftIds);
+
+  const toFill: ShiftToFill[] = shifts.map((s) => ({
+    id: s.id,
+    shift: s.data,
+    wave: 1 + Math.max(0, ...decisions.filter((d) => d.data.shiftId === s.id).map((d) => d.data.wave)),
+    alreadyAskedSubstituteIds: unique(
+      offersOnShifts.filter((o) => o.data.shiftId === s.id).map((o) => o.data.substituteId),
+    ),
+  }));
+
+  // 3. The candidate pool and their history.
+  const poolQuery = school.data.sharesSubstitutePool
+    ? collection(db, "substitute").where("tenantId", "==", tenantId)
+    : collection(db, "substitute").where("schoolIds", "array-contains", schoolId);
+  const substitutes = await readQuery("substitute", poolQuery);
+  const stats = await readDocs(
+    db,
+    "substituteStats",
+    substitutes.map((s) => docRef(db, "substituteStats", s.id)),
+  );
+
+  // 4. Busy time: confirmed assignments, claimed shifts not yet confirmed,
+  //    and periods the substitute marked as unavailable. Only what has not
+  //    ended yet can collide with a shift.
+  const notEnded = isoToTimestamp(now);
+  const assignments = await readQuery(
+    "assignment",
+    collection(db, "assignment").where("tenantId", "==", tenantId).where("endsAt", ">", notEnded),
+  );
+  const claimed = await readQuery(
+    "shift",
+    collection(db, "shift").where("tenantId", "==", tenantId).where("status", "==", "claimed"),
+  );
+  const unavailable = await readQuery(
+    "availability",
+    collection(db, "availability").where("tenantId", "==", tenantId).where("endsAt", ">", notEnded),
+  );
+
+  // 5. Unanswered offers anywhere in the tenant (the open_offer filter).
+  const openOffers = await readQuery(
+    "offer",
+    collection(db, "offer").where("tenantId", "==", tenantId).where("status", "in", ["queued", "sent"]),
+  );
+
+  const candidates: Candidate[] = substitutes.map((s) => {
+    const busy: BusyPeriod[] = [
+      ...assignments
+        .filter((a) => a.data.substituteId === s.id && a.data.cancelledAt === null)
+        .map((a) => ({ kind: "assignment" as const, startsAt: a.data.startsAt, endsAt: a.data.endsAt })),
+      ...claimed
+        .filter((c) => c.data.assignedSubstituteId === s.id)
+        .map((c) => ({ kind: "assignment" as const, startsAt: c.data.startsAt, endsAt: c.data.endsAt })),
+      ...unavailable
+        .filter((u) => u.data.substituteId === s.id && u.data.kind === "unavailable")
+        .map((u) => ({ kind: "unavailable" as const, startsAt: u.data.startsAt, endsAt: u.data.endsAt })),
+    ];
+    return {
+      id: s.id,
+      substitute: s.data,
+      stats: stats.find((st) => st.id === s.id)?.data ?? null,
+      busy: sortBusy(busy),
+      openOfferShiftIds: unique(openOffers.filter((o) => o.data.substituteId === s.id).map((o) => o.data.shiftId)),
+    };
+  });
+
+  return {
+    now,
+    timeZone: school.data.timeZone,
+    config: {
+      version: config.data.version,
+      weights: config.data.weights,
+      filters: config.data.filters,
+      waves: config.data.waves,
+    },
+    shifts: toFill,
+    candidates,
+  };
+}
+
+/** A shift is matched while it has not ended and, once offering, until its deadline. */
+export function isOpenForMatching(shift: Shift, now: string): boolean {
+  if (Date.parse(shift.endsAt) <= Date.parse(now)) {
+    return false;
+  }
+  if (shift.status === "offering" && shift.deadlineAt !== null) {
+    return Date.parse(shift.deadlineAt) > Date.parse(now);
+  }
+  return shift.status === "pending" || shift.status === "offering";
+}
+
+async function queryIn<K extends "decision" | "offer">(
+  db: Firestore,
+  name: K,
+  field: string,
+  values: string[],
+): Promise<Doc<SchemaTypes[K]>[]> {
+  const result: Doc<SchemaTypes[K]>[] = [];
+  for (let i = 0; i < values.length; i += IN_LIMIT) {
+    const chunk = values.slice(i, i + IN_LIMIT);
+    result.push(...(await readQuery(name, collection(db, name).where(field, "in", chunk))));
+  }
+  return result;
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)].sort();
+}
+
+function sortBusy(busy: BusyPeriod[]): BusyPeriod[] {
+  return busy.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.kind.localeCompare(b.kind));
+}
