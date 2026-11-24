@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-11-24
+Sist oppdatert: 2026-11-24 (steg 4)
 
 ## Gjort
 
@@ -52,13 +52,51 @@ Sist oppdatert: 2026-11-24
 - **3.6:** korte norske begrunnelser til vikaren og til skolen, uten fritekst fra
   input (regel 11).
 
+**Steg 4: Firestore, transaksjoner og regler** er skrevet (decisions/0009), men
+emulatortestene er ikke kjørt ennå (se kjente problemer).
+
+- **4.1 Datatilgang:** `src/data/` med én `firebase-admin`-oppstart, kodek som gjør
+  ISO-tekst om til `Timestamp` etter skjemaet og validerer begge veier, og typede
+  `readDoc`, `readQuery`, `writeDoc` og `createDoc`. Nye skjemadeler: `AuthClaims`
+  (roller som custom claims), samlingen `callResults` (idempotens) og callablen
+  `runMatchingNow`. Hjelpere for emulatortester i `src/testing/emulator.ts`, med eget
+  demo-prosjekt per testfil.
+- **4.2 Statusendring:** `transitionShift` og `transitionOffer` i
+  `src/services/transition.ts`, med de rene reglene i `src/domain/transitions.ts`.
+  Hver endring av oppdrag gir en hendelse i `shifts/{id}/events`.
+- **4.3 Matchekjøring:** `runMatching` (henting, `match()`, SHA-256, skriving i én
+  transaksjon med vakt per oppdrag) og admin-callablen `runMatchingNow`.
+- **4.4 Ja og angre:** `claimShift` med idempotens og tjenerens klokke, `undoClaim`
+  innen angrefristen, og `confirmClaim` som låser oppdraget, lager tildelingen og
+  lukker de andre tilbudene. Reglene er rene funksjoner i `src/domain/answer_rules.ts`.
+  Test med 20 samtidige ja der nøyaktig én får oppdraget.
+- **4.5 Nei:** `declineOffer`, der «utilgjengelig hele dagen» gir en `availability`
+  for resten av oppdragets lokale dag (`src/domain/local_day.ts`, med sommertid).
+- **4.6 Regler:** fullstendige regeltester per rolle og samling i
+  `src/rules/firestore.rules.emulator.test.ts`, og et skjelett i `firestore.rules`
+  med TODO per regel. **Eirik skriver reglene.**
+- **4.7 CI:** jobben `emulator` kjører alle emulatortester. `firestore.indexes.json`
+  har indeksene spørringene trenger.
+
 ## Neste steg
 
-**Steg 4:** `runMatching`, `claimShift`, `undoClaim`, `declineOffer` og
-Firestore-reglene. Inkluderer `transitionShift`, lagring i `decisions` med SHA-256
-av `canonicalInput()`, og validering av callable-input med `validateCallable`.
+1. Eirik skriver `firestore.rules` til regeltestene er grønne.
+2. Kjør `npm run test:emulator:ci` lokalt og se at transaksjonstestene er grønne.
+3. **Steg 5:** fra fravær til oppdrag via timeplanen, og `withdrawAbsence`.
 
 ## Kjente problemer
+
+- **Emulatortestene for steg 4 er ikke kjørt mot ekte emulator.** De ble skrevet i et
+  miljø uten tilgang til Firestore-emulatoren. Logikken er kjørt mot en midlertidig
+  minnedatabase (33 av 33 grønne), men ekte transaksjoner med samtidighet er bare
+  testet når `npm run test:emulator:ci` kjøres lokalt eller i CI.
+- Regeltestene er røde til `firestore.rules` er skrevet, og CI-jobben `emulator` er
+  rød så lenge.
+- Tilbud lages som `queued` og sendes ikke før steg 8. For å prøve `claimShift`
+  for hånd i emulatoren må tilbudet settes til `sent` i Emulator UI.
+- `confirmClaim` kalles bare fra tester til steg 7 planlegger den ved angrefristens slutt.
+- Fristen og første utsending regnes fra kjøringen, uten stilletid (steg 7).
+- `callResults` ryddes ikke ennå (steg 7).
 
 - Flutter 3.29.3 / Dart 3.7.2 lokalt og i CI. `flutter upgrade` er ikke gjort. Når den
   gjøres: oppdater `sdk` i alle pubspec-filene og `flutter-version` i CI.

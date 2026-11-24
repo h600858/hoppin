@@ -20,7 +20,9 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
 
 4. **Hva ser en vikar av skolens dag?** Skisse 01 viser alle dagens timer, også dekkede
    timer med navnet på en annen vikar («Vikar: Kari Nes»). Hvor mye skal en vikar se av
-   andres oppdrag? Påvirker personvern og Firestore-reglene.
+   andres oppdrag? Påvirker personvern og Firestore-reglene. *Foreløpig (decisions/0009):*
+   det strengeste. Vikaren ser bare egne sendte tilbud, oppdrag med sendt tilbud eller
+   tildeling, og egne data.
 5. **Innlogging i admin-web.** Telefonnummer som i mobilappen, eller e-post?
 6. **Svarsiden fra SMS-lenken.** Bør trolig være lett HTML fra Hosting eller en
    function, ikke Flutter Web, fordi Flutter Web er tungt å laste på mobildata tidlig
@@ -37,6 +39,13 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     `offering`) i stedet for å ende som `cancelled`? Og kan et `escalated` oppdrag bli
     `withdrawn` hvis læreren blir frisk? Statusmaskinen følger kontrakten til dette er
     avklart.
+
+11. **Kollisjon ved ja.** `claimShift` sjekker ikke om vikaren allerede har et annet
+    oppdrag på samme tid. Matchingen unngår det, men et tilbud kan være laget før vikaren
+    tok et annet. Skal ja da avvises, eller skal skolen få beskjed?
+12. **Utilgjengelig hele dagen og åpne tilbud.** Når en vikar sier nei med
+    «utilgjengelig hele dagen», står andre åpne tilbud samme dag fortsatt åpne. Skal de
+    trekkes automatisk?
 
 ## Drift
 

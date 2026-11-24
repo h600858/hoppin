@@ -60,8 +60,9 @@ referanse, ikke kode som skal oversettes).
 ## Domenet i korte trekk
 
 Samlinger (decisions/0006): tenants, schools, schoolConfigs, staff, substitutes,
-timetable, absences, shifts, offers, assignments, availability, decisions, escalations.
-Hendelser i `shifts/{id}/events`. Engelske feltnavn, norske verdier. Tidspunkt i UTC,
+substituteStats, timetable, absences, shifts, offers, assignments, availability,
+decisions, escalations, callResults. Hendelser i `shifts/{id}/events`. Faste
+dokument-ID-er og roller som custom claims: decisions/0009. Engelske feltnavn, norske verdier. Tidspunkt i UTC,
 klokkeslett `"HH:mm"` lokal tid, dato `"YYYY-MM-DD"` (se 0006).
 
 Ordliste: vikar = substitute, oppdrag = shift, forespørsel = offer, fravær = absence,
@@ -106,6 +107,7 @@ claimShift({offerId, idempotencyKey})
 undoClaim({offerId}) -> {ok: boolean}
 declineOffer({offerId, reason: "kan_ikke" | "utilgjengelig_hele_dagen"}) -> {ok: true}
 withdrawAbsence({absenceId}) -> {ok: true}
+runMatchingNow({schoolId}) -> {runId, shifts: [{shiftId, wave, offers, written}]}   (admin)
 ```
 
 ## Konvensjoner
@@ -129,7 +131,10 @@ packages/data/      Firestore-repositorier, Firebase-oppkobling
 packages/ui/        tema (tokens fra design-system.md) og felles widgets
 functions/          Cloud Functions, TypeScript
   src/matching/     matchemotoren
-  src/domain/       statusmaskin, clock-provider
+  src/domain/       rene regler: statusmaskin, overganger, svar, ID-er, clock-provider
+  src/data/         Firestore: kodek, samlinger, typede lese- og skrivehjelpere
+  src/services/     transaksjonene: runMatching, claimShift, undoClaim, declineOffer
+  src/callables/    tynne handlere: auth (custom claims), kontrakt, kall til services
   src/dispatch/     bølger og utsending
   src/ai/           tom, senere
 shared/schema/      JSON-skjema for datamodell og callables (sannhetskilde)
@@ -157,7 +162,8 @@ cd functions
 npm run emulators               # bygger og starter alle emulatorene (demo-innhopp)
 npm run build:watch             # egen terminal: emulatoren laster ny kode automatisk
 npm test                        # enhetstester, uten emulator
-npm run test:emulator           # regeltester mot kjørende emulator (demo-innhopp-test)
+npm run test:emulator:ci        # regel- og transaksjonstester, starter og stopper emulatoren
+npm run test:emulator           # samme, mot en emulator du har startet selv
 npm run typecheck; npm run lint
 npm run gen:types               # etter endring i shared/schema, commit src/generated
 npm run seed                    # Bjørkelia skole til emulatoren (-- --reset tømmer først)
