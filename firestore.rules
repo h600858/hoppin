@@ -14,71 +14,74 @@ rules_version = '2';
 //     request.auth.token.tenantId, .schoolIds, .role ("staff" | "substitute"),
 //     .staffId eller .substituteId, og .admin.
 //
-// Hver TODO under har tester som skal lykkes og tester som skal feile.
-// Erstatt `false` med uttrykket, og bruk hjelpefunksjonene.
+// resource.data er dokumentet slik det ligger i databasen (lesing, sletting).
+// request.resource.data er dokumentet slik det blir etter skrivingen
+// (oppretting, endring).
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // ----------------------------------------------------------------------
-    // Hjelpefunksjoner. Skriv disse først, de brukes overalt.
+    // Hjelpefunksjoner
+    //
+    // Rekkefølgen teller: && stopper ved første false. Derfor sjekkes
+    // signedIn() før claims(), og rollen før substituteId eller staffId. Et
+    // felt som ikke finnes i claims gir ellers en feil, og en feil nekter.
 
-    // TODO: Er brukeren logget inn?
     function signedIn() {
-      return false;
+      return request.auth != null;
     }
 
-    // Kortform for request.auth.token, så resten blir lettere å lese.
-    // Bruk den bare etter signedIn(): uten innlogging er request.auth null.
+    // Kortform for request.auth.token. Bruk den bare etter signedIn().
     function claims() {
       return request.auth.token;
     }
 
-    // TODO: Er brukeren i denne kommunen (tenantId)?
     function inTenant(tenantId) {
-      return false;
+      return signedIn() && claims().tenantId == tenantId;
     }
 
-    // TODO: Er brukeren vikaren med denne ID-en (role "substitute")?
     function isSubstitute(substituteId) {
-      return false;
+      return signedIn() && claims().role == 'substitute' && claims().substituteId == substituteId;
     }
 
-    // TODO: Er brukeren den ansatte med denne ID-en (role "staff")?
     function isStaff(staffId) {
-      return false;
+      return signedIn() && claims().role == 'staff' && claims().staffId == staffId;
     }
 
-    // TODO: Er brukeren ansatt på denne skolen (role "staff" og schoolId i schoolIds)?
     function isStaffAt(schoolId) {
-      return false;
+      return signedIn() && claims().role == 'staff' && schoolId in claims().schoolIds;
     }
 
-    // TODO: Er brukeren administrator (admin == true) på denne skolen?
     function isAdminAt(schoolId) {
-      return false;
+      return isStaffAt(schoolId) && claims().admin == true;
+    }
+
+    // En vikar kan høre til flere skoler.
+    function isAdminAtAny(schoolIds) {
+      return signedIn() && claims().role == 'staff' && claims().admin == true
+        && schoolIds.hasAny(claims().schoolIds);
     }
 
     // ----------------------------------------------------------------------
     // Kommune og skole
 
     match /tenants/{tenantId} {
-      // TODO: alle innloggede i kommunen kan lese.
-      allow read: if false;
+      // Alle innloggede i kommunen.
+      allow read: if inTenant(tenantId);
     }
 
     match /schools/{schoolId} {
-      // TODO: brukere i kommunen som hører til skolen (schoolIds) kan lese.
-      allow read: if false;
+      // Brukere i kommunen som hører til skolen.
+      allow read: if inTenant(resource.data.tenantId) && schoolId in claims().schoolIds;
     }
 
     match /schoolConfigs/{schoolId} {
-      // TODO: bare skolens administrator kan lese. Ingen skriver (steg 9 går via functions).
-      allow read: if false;
+      // Bare skolens administrator. Ingen skriver (steg 9 går via functions).
+      allow read: if isAdminAt(schoolId);
 
       match /versions/{version} {
-        // TODO: som over.
-        allow read: if false;
+        allow read: if isAdminAt(schoolId);
       }
     }
 
@@ -86,103 +89,155 @@ service cloud.firestore {
     // Personer
 
     match /staff/{staffId} {
-      // TODO: den ansatte selv, og administrator på skolen (resource.data.schoolId).
-      allow read: if false;
+      // Den ansatte selv, og administrator på skolen.
+      allow read: if isStaff(staffId) || isAdminAt(resource.data.schoolId);
     }
 
     match /substitutes/{substituteId} {
-      // TODO: vikaren selv, og administrator på en av vikarens skoler
-      // (tips: resource.data.schoolIds.hasAny(...)). Husk kommunen.
-      allow read: if false;
+      // Vikaren selv, og administrator på en av vikarens skoler i samme kommune.
+      allow read: if isSubstitute(substituteId)
+        || (inTenant(resource.data.tenantId) && isAdminAtAny(resource.data.schoolIds));
 
-      // TODO: vikaren selv, og bare feltet preferences kan endres
-      // (tips: request.resource.data.diff(resource.data).affectedKeys().hasOnly([...])).
-      allow update: if false;
+      // Vikaren selv, og bare preferences kan endres.
+      allow update: if isSubstitute(substituteId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['preferences'])
+        && validPreferences(request.resource.data.preferences);
+    }
+
+    // Samme felt som SubstitutePreferences i substitute.schema.json. Innholdet
+    // i listene kan ikke sjekkes her, for reglene har ingen løkker.
+    function validPreferences(p) {
+      let keys = ['weekdays', 'earliestStart', 'latestEnd', 'maxDaysPerWeek',
+                  'preferredGrades', 'notificationChannel'];
+      let time = '^([01][0-9]|2[0-3]):[0-5][0-9]$';
+      return p.keys().hasAll(keys) && p.keys().hasOnly(keys)
+        && p.weekdays is list && p.weekdays.size() <= 7
+        && p.earliestStart is string && p.earliestStart.matches(time)
+        && p.latestEnd is string && p.latestEnd.matches(time)
+        && p.maxDaysPerWeek is int && p.maxDaysPerWeek >= 1 && p.maxDaysPerWeek <= 5
+        && p.preferredGrades is list && p.preferredGrades.size() <= 10
+        && p.notificationChannel in ['push', 'sms', 'both'];
     }
 
     match /substituteStats/{substituteId} {
-      // TODO: bare vikaren selv (innsyn). Heller ikke administrator.
-      allow read: if false;
+      // Bare vikaren selv (innsyn). Heller ikke administrator.
+      allow read: if isSubstitute(substituteId);
     }
 
     // ----------------------------------------------------------------------
     // Timeplan og fravær
 
     match /timetable/{entryId} {
-      // TODO: ansatte på skolen. Ikke vikarer.
-      allow read: if false;
+      // Ansatte på skolen. Ikke vikarer.
+      allow read: if inTenant(resource.data.tenantId) && isStaffAt(resource.data.schoolId);
     }
 
     match /absences/{absenceId} {
-      // TODO: den som er borte, og administrator på skolen. Aldri vikarer
-      // eller kolleger (regel 11).
-      allow read: if false;
+      // Den som er borte, og administrator. Aldri vikarer eller kolleger (regel 11).
+      allow read: if isStaff(resource.data.staffId) || isAdminAt(resource.data.schoolId);
 
-      // TODO: en ansatt melder eget fravær. Alt dette må stemme:
-      // - staffId og reportedBy er brukerens egen staffId
-      // - tenantId og schoolId er brukerens
-      // - source er "staff" og status er "active"
-      // - bare de ti feltene i absence.schema.json (keys().hasOnly(...))
-      // - endsAt er etter startsAt
-      // - comment er null eller tekst på høyst 500 tegn
-      // Endring og sletting skjer aldri fra klienten (withdrawAbsence er en callable).
-      allow create: if false;
+      // En ansatt melder eget fravær. Endring og sletting skjer aldri fra
+      // klienten (withdrawAbsence er en callable).
+      allow create: if isStaff(request.resource.data.staffId)
+        && validNewAbsence(request.resource.data);
+    }
+
+    // Samme felt som absence.schema.json.
+    function validNewAbsence(a) {
+      let keys = ['tenantId', 'schoolId', 'staffId', 'startsAt', 'endsAt', 'comment',
+                  'source', 'status', 'reportedAt', 'reportedBy'];
+      return a.keys().hasAll(keys) && a.keys().hasOnly(keys)
+        && inTenant(a.tenantId)
+        && isStaffAt(a.schoolId)
+        && a.reportedBy == claims().staffId
+        && a.source == 'staff'
+        && a.status == 'active'
+        && a.startsAt is timestamp && a.endsAt is timestamp && a.endsAt > a.startsAt
+        && a.reportedAt is timestamp
+        && (a.comment == null
+            || (a.comment is string && a.comment.size() >= 1 && a.comment.size() <= 500));
     }
 
     // ----------------------------------------------------------------------
     // Oppdrag, tilbud og tildelinger. Bare lesing: functions skriver alt.
 
     match /shifts/{shiftId} {
-      // TODO: tre måter å få lese et oppdrag på:
-      // 1. administrator på skolen
-      // 2. vikaren har oppdraget (assignedSubstituteId), eller har et tilbud
-      //    på det som er sendt. Tilbudet har ID {shiftId}_{substituteId}, så
-      //    det kan slås opp med exists() og get() uten spørring. Et tilbud med
-      //    status "queued" teller ikke.
-      // 3. den ansatte som er borte (fraværet i absenceId er deres)
-      allow read: if false;
+      // Administrator på skolen, vikaren som har oppdraget eller et sendt
+      // tilbud på det, og den ansatte som er borte.
+      allow read: if isAdminAt(resource.data.schoolId)
+        || substituteHasShift(shiftId, resource.data)
+        || isOwnAbsence(resource.data.absenceId);
 
       match /events/{eventId} {
-        // TODO: bare administrator på skolen til oppdraget (get() på oppdraget).
-        allow read: if false;
+        // Bare administrator på skolen til oppdraget.
+        allow read: if isAdminAt(get(/databases/$(database)/documents/shifts/$(shiftId)).data.schoolId);
       }
     }
 
+    // Tilbudet har ID {shiftId}_{substituteId} (decisions/0009), så det slås
+    // opp direkte uten spørring. Et tilbud med status "queued" teller ikke.
+    //
+    // Stien skrives med ett $(...) per ledd. $(...) blir alltid ett ledd, så
+    // en skråstrek inne i verdien gir ikke to ledd, men ett ledd med "/" i.
+    function substituteHasShift(shiftId, shift) {
+      return signedIn() && claims().role == 'substitute'
+        && (shift.assignedSubstituteId == claims().substituteId
+            || hasSentOffer(shiftId));
+    }
+
+    function hasSentOffer(shiftId) {
+      let path = /databases/$(database)/documents/offers/$(shiftId + '_' + claims().substituteId);
+      return exists(path) && get(path).data.status != 'queued';
+    }
+
+    function isOwnAbsence(absenceId) {
+      return signedIn() && claims().role == 'staff'
+        && get(/databases/$(database)/documents/absences/$(absenceId)).data.staffId == claims().staffId;
+    }
+
     match /offers/{offerId} {
-      // TODO: vikaren selv, men ikke før tilbudet er sendt (status ikke
-      // "queued"), og administrator på skolen.
-      allow read: if false;
+      // Vikaren selv når tilbudet er sendt, og administrator på skolen. Appen
+      // må ha where('status', 'in', [...]) i spørringen, ellers kan ikke
+      // Firestore bevise at ingen køede tilbud er med, og hele spørringen nektes.
+      allow read: if (isSubstitute(resource.data.substituteId) && resource.data.status != 'queued')
+        || isAdminAt(resource.data.schoolId);
     }
 
     match /assignments/{assignmentId} {
-      // TODO: vikaren selv, og administrator på skolen.
-      allow read: if false;
+      allow read: if isSubstitute(resource.data.substituteId) || isAdminAt(resource.data.schoolId);
     }
 
     match /availability/{availabilityId} {
-      // TODO: vikaren selv.
-      allow read: if false;
+      allow read: if isSubstitute(resource.data.substituteId);
 
-      // TODO: vikaren legger inn sin egen, med source "substitute", sin egen
-      // tenantId, bare feltene i availability.schema.json og endsAt etter startsAt.
-      allow create: if false;
+      allow create: if isSubstitute(request.resource.data.substituteId)
+        && validNewAvailability(request.resource.data);
 
-      // TODO: vikaren sletter sin egen, men bare det vikaren selv la inn
-      // (source "substitute"). Endring skjer som sletting og ny.
-      allow delete: if false;
+      // Bare det vikaren selv la inn. Endring skjer som sletting og ny.
+      allow delete: if isSubstitute(resource.data.substituteId)
+        && resource.data.source == 'substitute';
+    }
+
+    // Samme felt som availability.schema.json.
+    function validNewAvailability(a) {
+      let keys = ['tenantId', 'substituteId', 'kind', 'startsAt', 'endsAt', 'source', 'createdAt'];
+      return a.keys().hasAll(keys) && a.keys().hasOnly(keys)
+        && inTenant(a.tenantId)
+        && a.source == 'substitute'
+        && a.kind in ['unavailable', 'available']
+        && a.startsAt is timestamp && a.endsAt is timestamp && a.endsAt > a.startsAt
+        && a.createdAt is timestamp;
     }
 
     // ----------------------------------------------------------------------
     // Revisjon og eskalering
 
     match /decisions/{decisionId} {
-      // TODO: administrator på skolen.
-      allow read: if false;
+      allow read: if isAdminAt(resource.data.schoolId);
     }
 
     match /escalations/{escalationId} {
-      // TODO: administrator på skolen.
-      allow read: if false;
+      allow read: if isAdminAt(resource.data.schoolId);
     }
 
     // callResults og alt annet: ingen regel, altså stengt.
