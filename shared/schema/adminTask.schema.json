@@ -13,9 +13,9 @@
     "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
     "schoolId": { "$ref": "common.schema.json#/$defs/DocumentId" },
     "kind": {
-      "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked.",
+      "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer.",
       "type": "string",
-      "enum": ["long_absence", "withdrawn_with_assignment", "ambiguous_login"]
+      "enum": ["long_absence", "withdrawn_with_assignment", "ambiguous_login", "sms_cap_reached", "message_blocked"]
     },
     "status": { "type": "string", "enum": ["open", "done"] },
     "absenceId": {

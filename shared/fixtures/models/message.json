@@ -1,0 +1,103 @@
+{
+  "valid": [
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "offer",
+      "channel": "sms",
+      "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+      "shiftId": "abs-001_2026-11-19_laerer",
+      "recipientKind": "substitute",
+      "recipientId": "sub-kari",
+      "to": "+4700000201",
+      "title": null,
+      "body": "Vikar tor 19.11 kl 08:30-14:00, 5A norsk/matte, Bjørkelia skole. Svar: innhopp.no/s/K7m2pQx4",
+      "segments": 1,
+      "gateway": "log",
+      "status": "logged",
+      "providerMessageId": null,
+      "error": null,
+      "createdAt": "2026-11-19T06:30:00.000Z",
+      "sentAt": "2026-11-19T06:30:01.000Z",
+      "deliveredAt": null,
+      "openedAt": null
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "offer",
+      "channel": "push",
+      "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+      "shiftId": "abs-001_2026-11-19_laerer",
+      "recipientKind": "substitute",
+      "recipientId": "sub-kari",
+      "to": null,
+      "title": "Vikar tor 19.11 kl 08:30–14:00",
+      "body": "5A norsk og matematikk, Bjørkelia skole. Først til mølla.",
+      "segments": null,
+      "gateway": "fcm",
+      "status": "sent",
+      "providerMessageId": "projects/demo-innhopp/messages/1",
+      "error": null,
+      "createdAt": "2026-11-19T06:30:00.000Z",
+      "sentAt": "2026-11-19T06:30:01.000Z",
+      "deliveredAt": null,
+      "openedAt": "2026-11-19T06:31:10.000Z"
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "offer_closed",
+      "channel": "push",
+      "offerId": "abs-001_2026-11-19_laerer_sub-ola",
+      "shiftId": "abs-001_2026-11-19_laerer",
+      "recipientKind": "substitute",
+      "recipientId": "sub-ola",
+      "to": null,
+      "title": "Oppdraget er tatt",
+      "body": "En annen vikar rakk det først. Takk likevel!",
+      "segments": null,
+      "gateway": "fcm",
+      "status": "failed",
+      "providerMessageId": null,
+      "error": "no_valid_tokens",
+      "createdAt": "2026-11-19T06:33:00.000Z",
+      "sentAt": null,
+      "deliveredAt": null,
+      "openedAt": null
+    }
+  ],
+  "invalid": [
+    {
+      "why": "unknown status",
+      "doc": {
+        "tenantId": "bergen", "schoolId": "bjorkelia", "kind": "offer", "channel": "sms",
+        "offerId": "o1", "shiftId": "s1", "recipientKind": "substitute", "recipientId": "sub-kari",
+        "to": "+4700000201", "title": null, "body": "Vikar", "segments": 1, "gateway": "log",
+        "status": "queued", "providerMessageId": null, "error": null,
+        "createdAt": "2026-11-19T06:30:00.000Z", "sentAt": null, "deliveredAt": null, "openedAt": null
+      }
+    },
+    {
+      "why": "the phone number is E.164",
+      "doc": {
+        "tenantId": "bergen", "schoolId": "bjorkelia", "kind": "offer", "channel": "sms",
+        "offerId": "o1", "shiftId": "s1", "recipientKind": "substitute", "recipientId": "sub-kari",
+        "to": "91234567", "title": null, "body": "Vikar", "segments": 1, "gateway": "log",
+        "status": "logged", "providerMessageId": null, "error": null,
+        "createdAt": "2026-11-19T06:30:00.000Z", "sentAt": null, "deliveredAt": null, "openedAt": null
+      }
+    },
+    {
+      "why": "no extra fields, such as the absent person's name",
+      "doc": {
+        "tenantId": "bergen", "schoolId": "bjorkelia", "kind": "offer", "channel": "sms",
+        "offerId": "o1", "shiftId": "s1", "recipientKind": "substitute", "recipientId": "sub-kari",
+        "to": "+4700000201", "title": null, "body": "Vikar", "segments": 1, "gateway": "log",
+        "status": "logged", "providerMessageId": null, "error": null,
+        "createdAt": "2026-11-19T06:30:00.000Z", "sentAt": null, "deliveredAt": null, "openedAt": null,
+        "absentName": "Anne Lærer"
+      }
+    }
+  ]
+}

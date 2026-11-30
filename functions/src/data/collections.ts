@@ -24,6 +24,9 @@ export const COLLECTIONS: Readonly<Record<CollectionSchema, string>> = {
   callResult: "callResults",
   adminTask: "adminTasks",
   devClock: "devClock",
+  message: "messages",
+  pushToken: "pushTokens",
+  shortLink: "shortLinks",
 };
 
 export function collection(db: Firestore, name: CollectionSchema): CollectionReference {

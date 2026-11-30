@@ -310,5 +310,21 @@
         }
       }
     ]
+  },
+  "RegisterPushTokenRequest": {
+    "valid": [
+      { "idType": "fid", "token": "fcm-fid-kari-1", "platform": "android" },
+      { "idType": "token", "token": "fcm-token-rektor-1", "platform": "ios" }
+    ],
+    "invalid": [
+      { "why": "the platform is required", "doc": { "idType": "fid", "token": "fcm-fid-kari-1" } },
+      { "why": "the ID type is required", "doc": { "token": "fcm-fid-kari-1", "platform": "android" } },
+      { "why": "the token cannot be empty", "doc": { "idType": "fid", "token": "", "platform": "android" } },
+      { "why": "the owner comes from the login, never from the app", "doc": { "idType": "fid", "token": "fcm-fid-kari-1", "platform": "android", "substituteId": "sub-kari" } }
+    ]
+  },
+  "RegisterPushTokenResponse": {
+    "valid": [{ "ok": true }],
+    "invalid": [{ "why": "registering never fails quietly", "doc": { "ok": false } }]
   }
 }

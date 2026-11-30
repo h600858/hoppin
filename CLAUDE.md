@@ -156,13 +156,14 @@ functions/          Cloud Functions, TypeScript
   src/domain/       rene regler: statusmaskin, overganger, svar, ID-er, clock-provider
   src/data/         Firestore: kodek, samlinger, typede lese- og skrivehjelpere
   src/services/     transaksjonene: runMatching, svarene (claim, undo, decline),
-                    buildShiftsForAbsence, withdrawAbsence
+                    buildShiftsForAbsence, withdrawAbsence, tikket, utsendingen
   src/callables/    tynne handlere: auth (custom claims), kontrakt, kall til services
-  src/dispatch/     bølger og utsending
+  src/dispatch/     meldingstekster, regel 11-sjekk, gateways (SMS, push), svarsiden
   src/ai/           tom, senere
 shared/schema/      JSON-skjema for datamodell og callables (sannhetskilde)
 shared/fixtures/    testdata som JSON for både Dart og TypeScript
 scripts/seed/       fiktiv skole «Bjørkelia skole»
+scripts/clock, tick, messages/  tidsspoling, ett tikk og meldingene i emulatoren
 docs/               plan, design, decisions, STATUS, open-questions
 ```
 
@@ -191,7 +192,8 @@ npm run typecheck; npm run lint
 npm run gen:types               # etter endring i shared/schema, commit src/generated
 npm run seed                    # Bjørkelia skole til emulatoren (-- --reset tømmer først)
 npm run clock -- +9h            # tidsspoling i emulatoren (-- reset stiller tilbake, decisions/0012)
-npm run tick                    # ett tikk: bølger, bekreftelser og eskaleringer
+npm run tick                    # ett tikk: bølger, bekreftelser, eskaleringer og utsending
+npm run messages                # meldingene i emulatoren, med lenke til svarsiden (decisions/0013)
 ```
 
 Emulator UI: http://127.0.0.1:4000. CI: `.github/workflows/ci.yml` (Flutter 3.29.3,

@@ -1,0 +1,44 @@
+{
+  "valid": [
+    {
+      "tenantId": "bergen",
+      "personKind": "substitute",
+      "personId": "sub-kari",
+      "authUid": "uid-kari",
+      "idType": "fid",
+      "token": "fcm-token-kari-1",
+      "platform": "android",
+      "createdAt": "2026-11-18T19:12:00.000Z",
+      "updatedAt": "2026-11-19T06:00:00.000Z"
+    },
+    {
+      "tenantId": "bergen",
+      "personKind": "staff",
+      "personId": "staff-rektor",
+      "authUid": "uid-rektor",
+      "idType": "token",
+      "token": "fcm-token-rektor-1",
+      "platform": "ios",
+      "createdAt": "2026-11-18T19:12:00.000Z",
+      "updatedAt": "2026-11-18T19:12:00.000Z"
+    }
+  ],
+  "invalid": [
+    {
+      "why": "unknown platform",
+      "doc": {
+        "tenantId": "bergen", "personKind": "substitute", "personId": "sub-kari", "authUid": "uid-kari", "idType": "fid",
+        "token": "fcm-token-kari-1", "platform": "windows",
+        "createdAt": "2026-11-18T19:12:00.000Z", "updatedAt": "2026-11-18T19:12:00.000Z"
+      }
+    },
+    {
+      "why": "a token always has an owner",
+      "doc": {
+        "tenantId": "bergen", "personKind": "substitute", "personId": null, "authUid": "uid-kari", "idType": "fid",
+        "token": "fcm-token-kari-1", "platform": "android",
+        "createdAt": "2026-11-18T19:12:00.000Z", "updatedAt": "2026-11-18T19:12:00.000Z"
+      }
+    }
+  ]
+}

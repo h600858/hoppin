@@ -108,12 +108,14 @@ export const schemas = [
         "$ref": "common.schema.json#/$defs/DocumentId"
       },
       "kind": {
-        "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked.",
+        "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer.",
         "type": "string",
         "enum": [
           "long_absence",
           "withdrawn_with_assignment",
-          "ambiguous_login"
+          "ambiguous_login",
+          "sms_cap_reached",
+          "message_blocked"
         ]
       },
       "status": {
@@ -626,6 +628,52 @@ export const schemas = [
                 }
               }
             }
+          }
+        }
+      },
+      "RegisterPushTokenRequest": {
+        "title": "RegisterPushTokenRequest",
+        "description": "Called by the app when it gets or refreshes its FCM installation ID or registration token (step 9). Any linked user, substitute or staff.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "idType",
+          "token",
+          "platform"
+        ],
+        "properties": {
+          "idType": {
+            "type": "string",
+            "enum": [
+              "fid",
+              "token"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "web"
+            ]
+          }
+        }
+      },
+      "RegisterPushTokenResponse": {
+        "title": "RegisterPushTokenResponse",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
           }
         }
       },
@@ -1220,6 +1268,206 @@ export const schemas = [
   },
   {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.innhopp.no/message.schema.json",
+    "title": "Message",
+    "description": "One outgoing push or SMS, and what became of it (plan 8.4). Collection: messages. Document ID is {offerId}_{kind}_{channel}, so a message is never sent twice for the same offer. Written before the gateway is called (status pending) and updated with the result. Written and read only by functions. The text is stored, so the school can see exactly what was sent. It never holds the absent person's name, the reason or student data (rule 11).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tenantId",
+      "schoolId",
+      "kind",
+      "channel",
+      "offerId",
+      "shiftId",
+      "recipientKind",
+      "recipientId",
+      "to",
+      "title",
+      "body",
+      "segments",
+      "gateway",
+      "status",
+      "providerMessageId",
+      "error",
+      "createdAt",
+      "sentAt",
+      "deliveredAt",
+      "openedAt"
+    ],
+    "properties": {
+      "tenantId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "schoolId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "kind": {
+        "description": "offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5).",
+        "type": "string",
+        "enum": [
+          "offer",
+          "offer_closed"
+        ]
+      },
+      "channel": {
+        "$ref": "common.schema.json#/$defs/Channel"
+      },
+      "offerId": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "shiftId": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "recipientKind": {
+        "type": "string",
+        "enum": [
+          "substitute",
+          "staff"
+        ]
+      },
+      "recipientId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "to": {
+        "description": "The phone number for SMS. Null for push, which goes to the recipient's push tokens.",
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/PhoneNumber"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": {
+        "description": "Push title. Null for SMS.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "segments": {
+        "description": "SMS segments the text needs (160 GSM-7 characters each when alone). Null for push.",
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "gateway": {
+        "description": "Which gateway handled it: log (emulator, tests, and SMS until a provider is chosen in step 12) or fcm. An SMS provider is added here when it is built.",
+        "type": "string",
+        "enum": [
+          "log",
+          "fcm"
+        ]
+      },
+      "status": {
+        "description": "pending: written, gateway not called yet. logged: the log gateway took it, nothing was sent. blocked: outside prod and not on the SMS whitelist (rule 7), nothing was sent. sent: the provider accepted it. delivered and failed: from the provider or its delivery report.",
+        "type": "string",
+        "enum": [
+          "pending",
+          "logged",
+          "blocked",
+          "sent",
+          "delivered",
+          "failed"
+        ]
+      },
+      "providerMessageId": {
+        "description": "The provider's ID, to match delivery reports.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "error": {
+        "description": "Short technical reason when failed. Never message text.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "createdAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      },
+      "sentAt": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "deliveredAt": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "openedAt": {
+        "description": "When the recipient opened the push or the offer in the app (step 9). Stops the SMS fallback.",
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/offer.schema.json",
     "title": "Offer",
     "description": "One request to one substitute (forespørsel). Collection: offers. decisionId points to the matching run that chose the substitute (rule 8).",
@@ -1307,6 +1555,71 @@ export const schemas = [
             "type": "null"
           }
         ]
+      }
+    }
+  },
+  {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.innhopp.no/pushToken.schema.json",
+    "title": "PushToken",
+    "description": "One device that can get push messages: its FCM installation ID or registration token. Collection: pushTokens. Document ID is the SHA-256 of the token, so the same device registering again lands on the same document, and a phone that changes hands moves to its new owner. Written by the registerPushToken callable, deleted when FCM says the token is no longer valid. Written and read only by functions.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tenantId",
+      "personKind",
+      "personId",
+      "authUid",
+      "idType",
+      "token",
+      "platform",
+      "createdAt",
+      "updatedAt"
+    ],
+    "properties": {
+      "tenantId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "personKind": {
+        "type": "string",
+        "enum": [
+          "substitute",
+          "staff"
+        ]
+      },
+      "personId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "authUid": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "idType": {
+        "description": "fid: a Firebase Installation ID, which FCM now recommends. token: an FCM registration token, the older kind FCM still accepts. The app sends whichever its FCM SDK gives (step 9).",
+        "type": "string",
+        "enum": [
+          "fid",
+          "token"
+        ]
+      },
+      "token": {
+        "description": "The FID or registration token itself.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096
+      },
+      "platform": {
+        "type": "string",
+        "enum": [
+          "android",
+          "ios",
+          "web"
+        ]
+      },
+      "createdAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      },
+      "updatedAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
       }
     }
   },
@@ -1908,6 +2221,54 @@ export const schemas = [
         "description": "Short machine readable cause, for example claim, undo, deadline.",
         "type": "string",
         "pattern": "^[a-z_]{1,40}$"
+      }
+    }
+  },
+  {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.innhopp.no/shortLink.schema.json",
+    "title": "ShortLink",
+    "description": "The personal answer link in an SMS, innhopp.no/s/{code} (plan 8.3). Collection: shortLinks. Document ID is the code: eight random characters, so it cannot be guessed. Opening the link never answers anything; only pressing a button on the page does. Written and read only by functions. expiresAt is the end of the shift: after it the page only says the link has run out, and until then the substitute can look up a shift she took.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tenantId",
+      "schoolId",
+      "offerId",
+      "substituteId",
+      "createdAt",
+      "expiresAt",
+      "usedAt"
+    ],
+    "properties": {
+      "tenantId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "schoolId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "offerId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "substituteId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "createdAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      },
+      "expiresAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      },
+      "usedAt": {
+        "description": "When the first answer (yes or no) came through the link.",
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     }
   },

@@ -1,11 +1,11 @@
-import { type Firestore, Timestamp } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { collection, docRef } from "../data/collections";
 import { type Doc, readDoc, readQuery } from "../data/docs";
-import type { Clock } from "../domain/clock";
 import { planTick, type TickPlan } from "../domain/tick_plan";
 import type { Decision } from "../generated/types";
 import { confirmClaim } from "./answers";
+import { type DispatchDeps, type DispatchSummary, dispatchSchool } from "./dispatch";
 import { runMatching } from "./run_matching";
 import { transitionOffer, transitionShift } from "./transition";
 
@@ -15,15 +15,15 @@ import { transitionOffer, transitionShift } from "./transition";
 //   2. ask planTick (domain/tick_plan.ts) what should happen now
 //   3. escalate, confirm, and run the waves that are due, in that order, so
 //      an escalated shift never gets one more wave
+//   4. send what is due (step 8): new offers, and SMS after unopened push
 // One school failing is logged and does not stop the others.
 
-export interface TickDeps {
-  db: Firestore;
-  clock: Clock;
-}
+/** The tick also sends, so it needs the gateways (services/dispatch.ts). */
+export type TickDeps = DispatchDeps;
 
 export interface TickSummary extends TickPlan {
   schoolId: string;
+  dispatched: DispatchSummary;
 }
 
 /** Firestore allows at most 30 values in an "in" filter. */
@@ -88,15 +88,16 @@ export async function tickSchool(deps: TickDeps, schoolId: string): Promise<Tick
   if (due.length > 0) {
     await runMatching(deps, schoolId, { actor: "system", actorId: null }, due);
   }
-  return { schoolId, ...plan };
+  const dispatched = await dispatchSchool(deps, school, config);
+  return { schoolId, ...plan, dispatched };
 }
 
 /**
  * The deadline has passed: offering -> escalated, and the open offers close
  * (sent ones expire, queued ones are withdrawn). The escalation itself, a
- * message to the school with a ranked list, comes in step 8.
+ * message to the school with a ranked list, comes in step 8B.
  */
-export async function escalateShift(deps: TickDeps, shiftId: string): Promise<boolean> {
+export async function escalateShift(deps: Pick<TickDeps, "db" | "clock">, shiftId: string): Promise<boolean> {
   const { db, clock } = deps;
   return db.runTransaction(async (tx) => {
     const now = clock.now().toISOString();
@@ -118,7 +119,7 @@ export async function escalateShift(deps: TickDeps, shiftId: string): Promise<bo
 }
 
 /** callResults older than a day are only needed for retries, which never come that late (decisions/0009). */
-export async function cleanupCallResults(deps: TickDeps): Promise<number> {
+export async function cleanupCallResults(deps: Pick<TickDeps, "db" | "clock">): Promise<number> {
   const { db, clock } = deps;
   const dayAgo = Timestamp.fromMillis(clock.now().getTime() - 24 * 3600_000);
   const old = await collection(db, "callResult").where("createdAt", "<", dayAgo).get();

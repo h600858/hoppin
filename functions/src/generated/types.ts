@@ -95,6 +95,8 @@ export interface AllSchemas {
   WithdrawAbsenceResponse?: WithdrawAbsenceResponse;
   RunMatchingNowRequest?: RunMatchingNowRequest;
   RunMatchingNowResponse?: RunMatchingNowResponse;
+  RegisterPushTokenRequest?: RegisterPushTokenRequest;
+  RegisterPushTokenResponse?: RegisterPushTokenResponse;
   LinkAccountRequest?: LinkAccountRequest;
   LinkAccountResponse?: LinkAccountResponse;
   DocumentId?: DocumentId;
@@ -120,11 +122,14 @@ export interface AllSchemas {
   Decision?: Decision;
   DevClock?: DevClock;
   Escalation?: Escalation;
+  Message?: Message;
   Offer?: Offer;
+  PushToken?: PushToken;
   School?: School;
   SchoolConfig?: SchoolConfig;
   Shift?: Shift;
   ShiftEvent?: ShiftEvent;
+  ShortLink?: ShortLink;
   Staff?: Staff;
   Substitute?: Substitute;
   SubstituteStats?: SubstituteStats;
@@ -186,6 +191,17 @@ export interface MatchingRunShift {
    * False when the shift changed while the run was computed, so nothing was written for it.
    */
   written: boolean;
+}
+/**
+ * Called by the app when it gets or refreshes its FCM installation ID or registration token (step 9). Any linked user, substitute or staff.
+ */
+export interface RegisterPushTokenRequest {
+  idType: "fid" | "token";
+  token: string;
+  platform: "android" | "ios" | "web";
+}
+export interface RegisterPushTokenResponse {
+  ok: true;
 }
 /**
  * Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).
@@ -257,9 +273,9 @@ export interface AdminTask {
   tenantId: DocumentId;
   schoolId: DocumentId;
   /**
-   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked.
+   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer.
    */
-  kind: "long_absence" | "withdrawn_with_assignment" | "ambiguous_login";
+  kind: "long_absence" | "withdrawn_with_assignment" | "ambiguous_login" | "sms_cap_reached" | "message_blocked";
   status: "open" | "done";
   absenceId: DocumentId | null;
   shiftId: DocumentId | null;
@@ -428,6 +444,58 @@ export interface EscalationSuggestion {
   reason: string;
 }
 /**
+ * One outgoing push or SMS, and what became of it (plan 8.4). Collection: messages. Document ID is {offerId}_{kind}_{channel}, so a message is never sent twice for the same offer. Written before the gateway is called (status pending) and updated with the result. Written and read only by functions. The text is stored, so the school can see exactly what was sent. It never holds the absent person's name, the reason or student data (rule 11).
+ */
+export interface Message {
+  tenantId: DocumentId;
+  schoolId: DocumentId;
+  /**
+   * offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5).
+   */
+  kind: "offer" | "offer_closed";
+  channel: Channel;
+  offerId: DocumentId | null;
+  shiftId: DocumentId | null;
+  recipientKind: "substitute" | "staff";
+  recipientId: DocumentId;
+  /**
+   * The phone number for SMS. Null for push, which goes to the recipient's push tokens.
+   */
+  to: PhoneNumber | null;
+  /**
+   * Push title. Null for SMS.
+   */
+  title: string | null;
+  body: string;
+  /**
+   * SMS segments the text needs (160 GSM-7 characters each when alone). Null for push.
+   */
+  segments: number | null;
+  /**
+   * Which gateway handled it: log (emulator, tests, and SMS until a provider is chosen in step 12) or fcm. An SMS provider is added here when it is built.
+   */
+  gateway: "log" | "fcm";
+  /**
+   * pending: written, gateway not called yet. logged: the log gateway took it, nothing was sent. blocked: outside prod and not on the SMS whitelist (rule 7), nothing was sent. sent: the provider accepted it. delivered and failed: from the provider or its delivery report.
+   */
+  status: "pending" | "logged" | "blocked" | "sent" | "delivered" | "failed";
+  /**
+   * The provider's ID, to match delivery reports.
+   */
+  providerMessageId: string | null;
+  /**
+   * Short technical reason when failed. Never message text.
+   */
+  error: string | null;
+  createdAt: Instant;
+  sentAt: Instant | null;
+  deliveredAt: Instant | null;
+  /**
+   * When the recipient opened the push or the offer in the app (step 9). Stops the SMS fallback.
+   */
+  openedAt: Instant | null;
+}
+/**
  * One request to one substitute (forespørsel). Collection: offers. decisionId points to the matching run that chose the substitute (rule 8).
  */
 export interface Offer {
@@ -450,6 +518,26 @@ export interface Offer {
   sentAt: Instant | null;
   expiresAt: Instant;
   respondedAt: Instant | null;
+}
+/**
+ * One device that can get push messages: its FCM installation ID or registration token. Collection: pushTokens. Document ID is the SHA-256 of the token, so the same device registering again lands on the same document, and a phone that changes hands moves to its new owner. Written by the registerPushToken callable, deleted when FCM says the token is no longer valid. Written and read only by functions.
+ */
+export interface PushToken {
+  tenantId: DocumentId;
+  personKind: "substitute" | "staff";
+  personId: DocumentId;
+  authUid: DocumentId;
+  /**
+   * fid: a Firebase Installation ID, which FCM now recommends. token: an FCM registration token, the older kind FCM still accepts. The app sends whichever its FCM SDK gives (step 9).
+   */
+  idType: "fid" | "token";
+  /**
+   * The FID or registration token itself.
+   */
+  token: string;
+  platform: "android" | "ios" | "web";
+  createdAt: Instant;
+  updatedAt: Instant;
 }
 /**
  * A school. Collection: schools. Configuration lives in schoolConfigs.
@@ -657,6 +745,21 @@ export interface ShiftEvent {
    * Short machine readable cause, for example claim, undo, deadline.
    */
   cause: string;
+}
+/**
+ * The personal answer link in an SMS, innhopp.no/s/{code} (plan 8.3). Collection: shortLinks. Document ID is the code: eight random characters, so it cannot be guessed. Opening the link never answers anything; only pressing a button on the page does. Written and read only by functions. expiresAt is the end of the shift: after it the page only says the link has run out, and until then the substitute can look up a shift she took.
+ */
+export interface ShortLink {
+  tenantId: DocumentId;
+  schoolId: DocumentId;
+  offerId: DocumentId;
+  substituteId: DocumentId;
+  createdAt: Instant;
+  expiresAt: Instant;
+  /**
+   * When the first answer (yes or no) came through the link.
+   */
+  usedAt: Instant | null;
 }
 /**
  * A permanent employee who can report absence. Collection: staff.

@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-11-30 (steg 7)
+Sist oppdatert: 2026-11-30 (steg 8A)
 
 ## Gjort
 
@@ -118,8 +118,7 @@ alle emulatortester grønne.
   for skolen. Det utelates og logges.
 - **6.5 CI:** emulatorjobben starter også Auth-emulatoren.
 
-**Steg 7: Tid og bølger** er skrevet (decisions/0012), men venter på to funksjoner
-Eirik skriver inn (se neste steg).
+**Steg 7: Tid og bølger** er ferdig (decisions/0012).
 
 - **7.0 Skjema:** hver bølgeregel har `batchWindowSeconds`, og `quietHours` har
   `allowCritical`. Ny samling `devClock` (bare emulatoren).
@@ -133,18 +132,53 @@ Eirik skriver inn (se neste steg).
 - **7.4 Kjøring:** `tick` hvert minutt (Cloud Scheduler), `npm run tick` i emulatoren,
   eskalering til `escalated`, og `nightly` som rydder `callResults`.
 - **7.5 Tester:** en hel morgen på Bjørkelia med batchvindu, stilletid, bølge 2, ja,
-  bekreftelse og eskalering, kjørt mot minnedatabasen (57 av 57 grønne).
+  bekreftelse og eskalering. Alle tester grønne hos Eirik.
+
+**Steg 8A: Utsending** er skrevet (decisions/0013), men venter på to funksjoner
+Eirik skriver inn (se neste steg).
+
+- **8A.1 Skjema:** nye samlinger `messages` (hver push og SMS, med tekst og status),
+  `pushTokens` (enheter, FID eller token) og `shortLinks` (koden i svarlenken). Nye
+  oppgavetyper `sms_cap_reached` og `message_blocked`. Callablen `registerPushToken`.
+- **8A.2 Tekstene:** GSM-7 og segmenter i `src/dispatch/gsm7.ts`, byggeklossene og
+  pushtekstene i `src/dispatch/texts.ts`, SMS-en i `src/dispatch/offer_sms.ts`
+  (`offerSms`), og regel 11-sjekken `checkOutgoing` i `src/dispatch/outgoing_guard.ts`.
+- **8A.3 Gateways:** `SmsGateway` og `PushGateway` med loggende gateways, hviteliste
+  for SMS utenom prod (regel 7) og FCM. `selectGateways` velger etter prosjekt og
+  miljø. Ingen SMS-leverandør før steg 12.
+- **8A.4 Utsenderen:** `planDispatch` i `src/domain/dispatch_plan.ts` (trappen fra plan
+  8.1), `dispatchSchool` i tikket, nødbryter, døgntak, SMS etter uåpnet push, og
+  `onOfferWritten` som sier fra med push når oppdraget er tatt eller avlyst.
+- **8A.5 Svarsiden:** `innhopp.no/s/{kode}` som lett HTML fra functionen `answerPage`
+  (skisse 03). Svar bare ved knappetrykk, med angreknapp i angrefristen.
+- **8A.6 Tester:** en morgen med utsending etter stilletiden, hviteliste, SMS etter
+  push, svar via lenken, beskjed når oppdraget er tatt, nødbryter, døgntak og
+  regel 11-stopp, kjørt mot minnedatabasen (81 av 81 grønne). Regeltester for de
+  nye samlingene. `npm run messages` viser meldingene i emulatoren.
 
 ## Neste steg
 
-1. Eirik skriver inn `isQuietTime` og `planTick`. Til da er testene for stilletid og
-   tikket røde.
+1. Eirik skriver inn `offerSms` og `planDispatch`. Til da er testene for SMS-teksten,
+   utsendingen og den nye delen av tikk-testen røde.
 2. Kjør alle tester: `npm test`, `npm run test:emulator:ci`, og `dart test` i
-   `packages/domain` (skolekonfigurasjonen er endret).
-3. **Steg 8:** utsending (push med handlingsknapper, SMS via Sveve med hviteliste,
-   dyplenke) og eskalering med varsel og rangert liste.
+   `packages/domain` (to nye oppgavetyper i `AdminTaskKind`).
+3. **Steg 8B:** eskalering med beslutningspakke og topp fem forslag, oppgavetypen
+   `escalation` i admin-innboksen, varsel til administratorene, handlingene (tildel,
+   ny bølge, løst internt) og webhook for leveringsrapporter.
 
 ## Prøv selv i emulatoren
+
+**Meldinger og svarlenken (steg 8A):**
+
+1. Gjør som i steg 7 under til første bølge er kjørt kvelden før.
+2. `npm run clock -- 2026-11-19T06:30` og `npm run tick`: tilbudene sendes. Ingen av
+   Bjørkelia-vikarene har appen, så alle får SMS.
+3. `npm run messages`: viser SMS-ene med lenke til svarsiden i functions-emulatoren.
+   De står som `blocked`, fordi ingen numre er på hvitelisten (regel 7). Lenken
+   virker likevel. Åpne den i nettleseren og trykk «Ja, jeg tar den».
+4. `npm run clock -- +2m` og `npm run tick`: oppdraget er bekreftet.
+5. Sett `dispatchEnabled` til `false` i `schoolConfigs/bjorkelia` for å se at ingenting
+   sendes, eller `maxSmsPerDay` til 1 for å se taket og oppgaven i `adminTasks`.
 
 **En morgen med tidsspoling (steg 7):**
 
@@ -183,10 +217,17 @@ Eirik skriver inn (se neste steg).
 
 ## Kjente problemer
 
-- **Emulatortestene og Dart-endringene for steg 7 er ikke kjørt** i miljøet de ble
-  skrevet i. Kjør alt før commit.
-- Bekreftelse og bølger skjer med tikket, altså opptil ett minutt etter tiden.
-- Eskalering setter bare status. Varsel og rangert liste kommer i steg 8.
+- **Emulatortestene og Dart-endringen for steg 8A er ikke kjørt** mot den ekte
+  emulatoren i miljøet de ble skrevet i, bare mot minnedatabasen. Kjør alt før commit.
+- Bekreftelse, bølger og utsending skjer med tikket, altså opptil ett minutt etter tiden.
+- Eskalering setter bare status. Varsel og rangert liste kommer i steg 8B.
+- Ingen SMS-leverandør ennå: SMS går til loggen også i ekte prosjekter til steg 12.
+- En melding som blir stående `pending` etter et krasj, sendes ikke på nytt.
+- Beskjed om at oppdraget er tatt eller avlyst, sendes ikke i stilletiden, og aldri
+  hvis vikaren ikke har appen.
+- Leveringsrapporter og flagging av vikarer med gjentatte leveringsfeil kommer i 8B.
+- Svarsiden har ingen grense for antall forsøk. Koden har omtrent 8 * 10^13 mulige
+  verdier, så gjetting er håpløst, men en grense per IP bør vurderes før pilot.
 - Firestore-reglene kan ikke sjekke innholdet i lister. En vikar kan lagre ugyldige
   verdier i `preferences`. Matchingen tåler det nå (vikaren utelates og logges), men
   endring av preferanser bør gå via en callable når appen får den skjermen (steg 9).

@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.innhopp.no/message.schema.json",
+  "title": "Message",
+  "description": "One outgoing push or SMS, and what became of it (plan 8.4). Collection: messages. Document ID is {offerId}_{kind}_{channel}, so a message is never sent twice for the same offer. Written before the gateway is called (status pending) and updated with the result. Written and read only by functions. The text is stored, so the school can see exactly what was sent. It never holds the absent person's name, the reason or student data (rule 11).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "schoolId",
+    "kind",
+    "channel",
+    "offerId",
+    "shiftId",
+    "recipientKind",
+    "recipientId",
+    "to",
+    "title",
+    "body",
+    "segments",
+    "gateway",
+    "status",
+    "providerMessageId",
+    "error",
+    "createdAt",
+    "sentAt",
+    "deliveredAt",
+    "openedAt"
+  ],
+  "properties": {
+    "tenantId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "schoolId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "kind": {
+      "description": "offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5).",
+      "type": "string",
+      "enum": [
+        "offer",
+        "offer_closed"
+      ]
+    },
+    "channel": {
+      "$ref": "common.schema.json#/$defs/Channel"
+    },
+    "offerId": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/DocumentId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "shiftId": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/DocumentId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recipientKind": {
+      "type": "string",
+      "enum": [
+        "substitute",
+        "staff"
+      ]
+    },
+    "recipientId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "to": {
+      "description": "The phone number for SMS. Null for push, which goes to the recipient's push tokens.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/PhoneNumber"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "description": "Push title. Null for SMS.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "segments": {
+      "description": "SMS segments the text needs (160 GSM-7 characters each when alone). Null for push.",
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gateway": {
+      "description": "Which gateway handled it: log (emulator, tests, and SMS until a provider is chosen in step 12) or fcm. An SMS provider is added here when it is built.",
+      "type": "string",
+      "enum": [
+        "log",
+        "fcm"
+      ]
+    },
+    "status": {
+      "description": "pending: written, gateway not called yet. logged: the log gateway took it, nothing was sent. blocked: outside prod and not on the SMS whitelist (rule 7), nothing was sent. sent: the provider accepted it. delivered and failed: from the provider or its delivery report.",
+      "type": "string",
+      "enum": [
+        "pending",
+        "logged",
+        "blocked",
+        "sent",
+        "delivered",
+        "failed"
+      ]
+    },
+    "providerMessageId": {
+      "description": "The provider's ID, to match delivery reports.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "description": "Short technical reason when failed. Never message text.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/Instant"
+    },
+    "sentAt": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Instant"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deliveredAt": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Instant"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "openedAt": {
+      "description": "When the recipient opened the push or the offer in the app (step 9). Stops the SMS fallback.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Instant"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

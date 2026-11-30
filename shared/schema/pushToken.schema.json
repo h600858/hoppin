@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.innhopp.no/pushToken.schema.json",
+  "title": "PushToken",
+  "description": "One device that can get push messages: its FCM installation ID or registration token. Collection: pushTokens. Document ID is the SHA-256 of the token, so the same device registering again lands on the same document, and a phone that changes hands moves to its new owner. Written by the registerPushToken callable, deleted when FCM says the token is no longer valid. Written and read only by functions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "personKind", "personId", "authUid", "idType", "token", "platform", "createdAt", "updatedAt"],
+  "properties": {
+    "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "personKind": { "type": "string", "enum": ["substitute", "staff"] },
+    "personId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "authUid": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "idType": {
+      "description": "fid: a Firebase Installation ID, which FCM now recommends. token: an FCM registration token, the older kind FCM still accepts. The app sends whichever its FCM SDK gives (step 9).",
+      "type": "string",
+      "enum": ["fid", "token"]
+    },
+    "token": {
+      "description": "The FID or registration token itself.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "platform": { "type": "string", "enum": ["android", "ios", "web"] },
+    "createdAt": { "$ref": "common.schema.json#/$defs/Instant" },
+    "updatedAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  }
+}

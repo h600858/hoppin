@@ -177,7 +177,9 @@ enum ShiftEventActor implements WireEnum {
 enum AdminTaskKind implements WireEnum {
   longAbsence('long_absence'),
   withdrawnWithAssignment('withdrawn_with_assignment'),
-  ambiguousLogin('ambiguous_login');
+  ambiguousLogin('ambiguous_login'),
+  smsCapReached('sms_cap_reached'),
+  messageBlocked('message_blocked');
 
   const AdminTaskKind(this.value);
 

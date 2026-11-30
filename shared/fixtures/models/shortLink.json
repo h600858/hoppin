@@ -1,0 +1,39 @@
+{
+  "valid": [
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+      "substituteId": "sub-kari",
+      "createdAt": "2026-11-19T06:30:00.000Z",
+      "expiresAt": "2026-11-19T13:00:00.000Z",
+      "usedAt": null
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+      "substituteId": "sub-kari",
+      "createdAt": "2026-11-19T06:30:00.000Z",
+      "expiresAt": "2026-11-19T13:00:00.000Z",
+      "usedAt": "2026-11-19T06:31:40.000Z"
+    }
+  ],
+  "invalid": [
+    {
+      "why": "the link always belongs to one offer",
+      "doc": {
+        "tenantId": "bergen", "schoolId": "bjorkelia", "substituteId": "sub-kari",
+        "createdAt": "2026-11-19T06:30:00.000Z", "expiresAt": "2026-11-19T13:00:00.000Z", "usedAt": null
+      }
+    },
+    {
+      "why": "no phone number or name on the link",
+      "doc": {
+        "tenantId": "bergen", "schoolId": "bjorkelia", "offerId": "o1", "substituteId": "sub-kari",
+        "phone": "+4700000201",
+        "createdAt": "2026-11-19T06:30:00.000Z", "expiresAt": "2026-11-19T13:00:00.000Z", "usedAt": null
+      }
+    }
+  ]
+}

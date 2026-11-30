@@ -25,9 +25,9 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
    tildeling, og egne data.
 5. ~~**Innlogging i admin-web.**~~ Besvart 2026-11-30: telefon og kode som i
    mobilappen, se decisions/0011. E-post kan legges til senere.
-6. **Svarsiden fra SMS-lenken.** Bør trolig være lett HTML fra Hosting eller en
-   function, ikke Flutter Web, fordi Flutter Web er tungt å laste på mobildata tidlig
-   om morgenen.
+6. ~~**Svarsiden fra SMS-lenken.**~~ Besvart 2026-11-30: lett HTML fra functionen
+   `answerPage`, se decisions/0013. Kan senere bli en omdirigering til et annet
+   grensesnitt, så lenge funksjonaliteten er den samme.
 
 ## Domene og algoritme
 
@@ -71,7 +71,28 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
 18. **Batchvindu.** 90 sekunder for rolig og normal, 30 for haster og 0 for kritisk er
     gjetninger. Hvor ofte melder flere seg syke samtidig om morgenen?
 
+19. **SMS-tekst og avsender.** Malen er «Vikar tor 19.11 kl 08:30-14:00, 5A
+    norsk/matte, Bjørkelia skole. Svar: innhopp.no/s/…». Skjønner vikarene
+    forkortelsene (matte, K&H, M&H, gym)? Avsendernavnet (for eksempel INNHOPP eller
+    skolens navn) velges med leverandøren i steg 12.
+20. **Valget «both».** En vikar som har valgt både push og SMS får nå push først og SMS
+    etter to minutter, som alle andre med appen. Skal «both» heller bety begge med en
+    gang?
+21. **Beskjed når oppdraget er avlyst.** Vikarer som ble spurt, får push når
+    oppdraget er tatt eller avlyst, men ikke i stilletiden og ikke på SMS. Holder det,
+    eller vil skolen at også SMS-vikarer får vite det?
+22. **Døgntaket.** `maxSmsPerDay` er 200 og teller alle SMS skolen har sendt siden
+    midnatt. Hva er et fornuftig tak per skole, og hvem skal varsles når det nås:
+    skolen, eller den som drifter Innhopp?
+
 ## Drift
+
+23. **SMS-leverandør.** Sveve er anbefalt start (plan 8.2), men krever selskap, konto
+    og databehandleravtale. Velges i steg 12. Gatewayen skrives da mot leverandørens
+    API, og numre i `SMS_WHITELIST` settes for testprosjektet.
+24. **Push med knapper.** Handlingsknappene «Ja, jeg tar den» og «Kan ikke» krever
+    trolig rene datameldinger som appen viser selv (steg 9). Avgjør formatet i
+    `fcmPush`, og om iOS og Android skal behandles ulikt.
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

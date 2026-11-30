@@ -36,6 +36,9 @@ const models: SchemaName[] = [
   "callResult",
   "adminTask",
   "devClock",
+  "message",
+  "pushToken",
+  "shortLink",
 ];
 
 function errorsOf(result: ValidationResult<unknown>): string[] {

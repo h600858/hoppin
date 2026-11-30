@@ -133,6 +133,9 @@ const DATA: Record<string, unknown> = {
   "escalations/esc-1": example("escalation", { shiftId: "s1" }),
   "callResults/r1": example("callResult"),
   "adminTasks/t1": example("adminTask", { schoolId: "bjorkelia" }),
+  "messages/m1": example("message", { recipientId: "sub-kari" }),
+  "pushTokens/p1": example("pushToken", { personId: "sub-kari" }),
+  "shortLinks/K7m2pQx4": example("shortLink", { substituteId: "sub-kari" }),
 };
 
 beforeAll(async () => {
@@ -478,6 +481,16 @@ describe("callResults", () => {
     await assertFails(read(as(REKTOR), "callResults/r1"));
     await assertFails(read(as(KARI), "callResults/r1"));
     await assertFails(setDoc(doc(as(KARI), "callResults/r2"), { ok: true }));
+  });
+});
+
+describe("messages, pushTokens and shortLinks", () => {
+  // Phone numbers, device IDs and the codes that stand in for a login: for
+  // functions only, also for the person they belong to (step 8).
+  it.each(["messages/m1", "pushTokens/p1", "shortLinks/K7m2pQx4"])("%s is closed to everyone", async (path) => {
+    await assertFails(read(as(KARI), path));
+    await assertFails(read(as(REKTOR), path));
+    await assertFails(setDoc(doc(as(KARI), path), { ok: true }));
   });
 });
 

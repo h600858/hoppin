@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.innhopp.no/shortLink.schema.json",
+  "title": "ShortLink",
+  "description": "The personal answer link in an SMS, innhopp.no/s/{code} (plan 8.3). Collection: shortLinks. Document ID is the code: eight random characters, so it cannot be guessed. Opening the link never answers anything; only pressing a button on the page does. Written and read only by functions. expiresAt is the end of the shift: after it the page only says the link has run out, and until then the substitute can look up a shift she took.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "schoolId",
+    "offerId",
+    "substituteId",
+    "createdAt",
+    "expiresAt",
+    "usedAt"
+  ],
+  "properties": {
+    "tenantId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "schoolId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "offerId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "substituteId": {
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/Instant"
+    },
+    "expiresAt": {
+      "$ref": "common.schema.json#/$defs/Instant"
+    },
+    "usedAt": {
+      "description": "When the first answer (yes or no) came through the link.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Instant"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

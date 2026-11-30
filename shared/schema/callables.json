@@ -139,6 +139,27 @@
         }
       }
     },
+    "RegisterPushTokenRequest": {
+      "title": "RegisterPushTokenRequest",
+      "description": "Called by the app when it gets or refreshes its FCM installation ID or registration token (step 9). Any linked user, substitute or staff.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idType", "token", "platform"],
+      "properties": {
+        "idType": { "type": "string", "enum": ["fid", "token"] },
+        "token": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "platform": { "type": "string", "enum": ["android", "ios", "web"] }
+      }
+    },
+    "RegisterPushTokenResponse": {
+      "title": "RegisterPushTokenResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok"],
+      "properties": {
+        "ok": { "const": true }
+      }
+    },
     "LinkAccountRequest": {
       "title": "LinkAccountRequest",
       "description": "Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).",

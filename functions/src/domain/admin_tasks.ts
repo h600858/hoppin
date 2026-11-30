@@ -65,6 +65,35 @@ const SUGGESTIONS: Readonly<Record<AdminTaskKind, readonly SuggestedAction[]>> =
       description: "Nummeret står feil på en av profilene. Rett nummeret, så kan personen logge inn.",
     },
   ],
+  sms_cap_reached: [
+    {
+      action: "raise_cap",
+      title: "Øk taket for i dag",
+      description: "SMS-ene som venter, går ut ved neste minutt. Taket settes tilbake i morgen.",
+    },
+    {
+      action: "keep_cap",
+      title: "Behold taket",
+      description: "Vikarer uten appen får ikke flere forespørsler i dag. Oppdragene eskaleres ved fristen som vanlig.",
+    },
+    {
+      action: "pause_dispatch",
+      title: "Stopp all utsending",
+      description: "Slår av utsending for skolen til noen slår den på igjen. Bruk dette hvis du tror noe er galt.",
+    },
+  ],
+  message_blocked: [
+    {
+      action: "contact_substitute",
+      title: "Kontakt vikaren selv",
+      description: "Meldingen ble stoppet fordi den kunne inneholde personopplysninger. Ring eller skriv til vikaren selv.",
+    },
+    {
+      action: "report_bug",
+      title: "Meld fra om feilen",
+      description: "Dette skal ikke skje. Gi beskjed til den som drifter Innhopp, så blir malen rettet.",
+    },
+  ],
 };
 
 export function suggestedActions(kind: AdminTaskKind): readonly SuggestedAction[] {

@@ -1,17 +1,23 @@
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
-import { onCall } from "firebase-functions/v2/https";
+import { getMessaging } from "firebase-admin/messaging";
+import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { handleAnswerPage } from "./callables/answer_page";
 import { handleClaimShift, handleDeclineOffer, handleUndoClaim } from "./callables/answers";
 import { handleHello } from "./callables/hello";
 import { handleLinkAccount } from "./callables/link_account";
+import { handleRegisterPushToken } from "./callables/register_push_token";
 import { handleRunMatchingNow } from "./callables/run_matching_now";
 import { handleWithdrawAbsence } from "./callables/withdraw_absence";
-import { REGION } from "./config";
+import { REGION, SHORT_LINK_BASE } from "./config";
 import { firebaseAuthAdmin } from "./data/auth_admin";
+import { decode } from "./data/codec";
 import { loadClock } from "./data/dev_clock";
 import { defaultDb } from "./data/firestore";
+import { fcmSender, type Gateways, selectGateways } from "./dispatch/gateways";
 import { buildShiftsForAbsence } from "./services/build_shifts";
+import { notifyOfferClosed } from "./services/dispatch";
 import { personFrom, syncClaims } from "./services/sync_claims";
 import { cleanupCallResults, tickAll } from "./services/tick";
 
@@ -29,6 +35,24 @@ setGlobalOptions({ region: REGION, maxInstances: 10 });
 const deps = async () => {
   const db = defaultDb();
   return { db, clock: await loadClock(db, process.env.GCLOUD_PROJECT) };
+};
+
+/**
+ * The ways out, chosen once per instance from the project and the
+ * environment (dispatch/gateways.ts). In demo- projects nothing leaves: both
+ * go to the log. Outside prod, SMS only reaches SMS_WHITELIST (rule 7).
+ */
+let gateways: Gateways | undefined;
+const dispatchDeps = async () => {
+  gateways ??= selectGateways(
+    {
+      projectId: process.env.GCLOUD_PROJECT,
+      innhoppEnv: process.env.INNHOPP_ENV,
+      smsWhitelist: process.env.SMS_WHITELIST,
+    },
+    () => fcmSender(getMessaging()),
+  );
+  return { ...(await deps()), gateways, linkBase: SHORT_LINK_BASE };
 };
 
 export const hello = onCall<unknown>(async (request) =>
@@ -59,6 +83,16 @@ export const withdrawAbsence = onCall<unknown>(async (request) =>
   handleWithdrawAbsence(request.data, request.auth, await deps()),
 );
 
+export const registerPushToken = onCall<unknown>(async (request) =>
+  handleRegisterPushToken(request.data, request.auth, await deps()),
+);
+
+// The answer page behind the SMS link (plan 8.3). Hosting sends /s/** here.
+export const answerPage = onRequest(async (req, res) => {
+  const response = await handleAnswerPage({ method: req.method, path: req.path, body: req.body }, await deps());
+  res.status(response.status).set(response.headers).send(response.body);
+});
+
 // A new absence: build its shifts from the timetable (plan 5.2 step 2).
 export const onAbsenceCreated = onDocumentCreated("absences/{absenceId}", async (event) => {
   await buildShiftsForAbsence(await deps(), event.params.absenceId);
@@ -74,6 +108,19 @@ export const onStaffWritten = onDocumentWritten("staff/{staffId}", async (event)
   );
 });
 
+// An offer closed after it was sent: tell the substitute by push, never SMS (plan 8.1 step 5).
+export const onOfferWritten = onDocumentWritten("offers/{offerId}", async (event) => {
+  const { offerId } = event.params;
+  const before = event.data?.before;
+  const after = event.data?.after;
+  await notifyOfferClosed(
+    await dispatchDeps(),
+    offerId,
+    before?.exists ? decode("offer", before.ref.path, before.data()) : null,
+    after?.exists ? decode("offer", after.ref.path, after.data()) : null,
+  );
+});
+
 export const onSubstituteWritten = onDocumentWritten("substitutes/{substituteId}", async (event) => {
   const { substituteId } = event.params;
   await syncClaims(
@@ -83,10 +130,10 @@ export const onSubstituteWritten = onDocumentWritten("substitutes/{substituteId}
   );
 });
 
-// Once a minute: waves, confirmations and escalations for every school
-// (decisions/0012). In the emulator, run one with npm run tick.
+// Once a minute: waves, confirmations, escalations and sending for every
+// school (decisions/0012, 0013). In the emulator, run one with npm run tick.
 export const tick = onSchedule({ schedule: "every 1 minutes", timeZone: "Europe/Oslo" }, async () => {
-  await tickAll(await deps());
+  await tickAll(await dispatchDeps());
 });
 
 // Every night at 02:00: tidy up. The learning job (substitute statistics) joins later.

@@ -6,6 +6,7 @@ import type { Clock } from "../domain/clock";
 import type { Absence } from "../generated/types";
 import { substituteAuth } from "../testing/auth";
 import { put, seedBjorkelia, testDb } from "../testing/emulator";
+import { recordingGateways } from "../testing/gateways";
 import { buildShiftsForAbsence } from "./build_shifts";
 import { cleanupCallResults, tickSchool } from "./tick";
 
@@ -20,7 +21,7 @@ const { db } = t;
 
 let now = "";
 const clock: Clock = { now: () => new Date(now) };
-const deps = { db, clock };
+const deps = { db, clock, gateways: recordingGateways([]), linkBase: "innhopp.no/s/" };
 
 const SHIFT = "abs-anne_2026-11-19_laerer";
 
@@ -75,8 +76,11 @@ describe("the tick through a morning", () => {
     expect(await at("2026-11-18T23:00:00.000Z")).toMatchObject({ firstWave: [], nextWave: [], escalate: [] });
     expect(await at("2026-11-19T05:00:00.000Z")).toMatchObject({ firstWave: [], nextWave: [], escalate: [] });
 
-    // 06:33: urgent now (under two hours), every 5 minutes from 06:30. Not yet.
-    expect((await at("2026-11-19T05:33:00.000Z")).nextWave).toEqual([]);
+    // 06:33: urgent now (under two hours), every 5 minutes from 06:30. Not
+    // yet. Wave 1 goes out now, as the first tick after quiet hours.
+    const sending = await at("2026-11-19T05:33:00.000Z");
+    expect(sending.nextWave).toEqual([]);
+    expect(sending.dispatched.sent.sort()).toEqual(firstWave.map((o) => o.id).sort());
 
     // 06:35: wave 2, to people not asked before.
     expect((await at("2026-11-19T05:35:00.000Z")).nextWave).toEqual([SHIFT]);
@@ -85,9 +89,8 @@ describe("the tick through a morning", () => {
     expect(secondWave.length).toBeGreaterThan(0);
     expect(secondWave.some((id) => firstWave.some((o) => o.data.substituteId === id))).toBe(false);
 
-    // 06:36: someone from wave 1 says yes (sending comes in step 8, so the test marks it sent).
+    // 06:36: someone from wave 1 says yes.
     const [chosen] = firstWave;
-    await put(db, "offer", chosen!.id, { ...chosen!.data, status: "sent", sentAt: "2026-11-19T05:30:00.000Z" });
     now = "2026-11-19T05:36:00.000Z";
     const yes = await handleClaimShift(
       { offerId: chosen!.id, idempotencyKey: "morning-yes-1" },

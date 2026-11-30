@@ -17,13 +17,18 @@ import type {
   Escalation,
   LinkAccountRequest,
   LinkAccountResponse,
+  Message,
   Offer,
+  PushToken,
+  RegisterPushTokenRequest,
+  RegisterPushTokenResponse,
   RunMatchingNowRequest,
   RunMatchingNowResponse,
   School,
   SchoolConfig,
   Shift,
   ShiftEvent,
+  ShortLink,
   Staff,
   Substitute,
   SubstituteStats,
@@ -55,6 +60,9 @@ export interface SchemaTypes {
   callResult: CallResult;
   adminTask: AdminTask;
   devClock: DevClock;
+  message: Message;
+  pushToken: PushToken;
+  shortLink: ShortLink;
 }
 
 export type SchemaName = keyof SchemaTypes;
@@ -73,6 +81,8 @@ export interface CallableTypes {
   RunMatchingNowResponse: RunMatchingNowResponse;
   LinkAccountRequest: LinkAccountRequest;
   LinkAccountResponse: LinkAccountResponse;
+  RegisterPushTokenRequest: RegisterPushTokenRequest;
+  RegisterPushTokenResponse: RegisterPushTokenResponse;
 }
 
 export type CallableDefinition = keyof CallableTypes;
