@@ -1,5 +1,6 @@
 import type { HardFilterName, ScoreComponents, Shift, Subject } from "../generated/types";
 import { toLocal } from "./local_time";
+import { lessonSubjectMatch } from "./score";
 import type { Candidate } from "./types";
 
 // Short reasons in Norwegian, built from the components with fixed
@@ -54,9 +55,9 @@ interface Reason {
 }
 
 /** Times the substitute has had the class the last 365 days. */
-function recentVisits(candidate: Candidate, shift: Shift, shiftDate: string): number {
+function recentVisits(candidate: Candidate, schoolId: string, className: string, shiftDate: string): number {
   const visits = candidate.stats?.classVisits.find(
-    (v) => v.schoolId === shift.schoolId && v.className === shift.className,
+    (v) => v.schoolId === schoolId && v.className === className,
   );
   if (visits === undefined) {
     return 0;
@@ -66,9 +67,81 @@ function recentVisits(candidate: Candidate, shift: Shift, shiftDate: string): nu
   return visits.dates.filter((date) => date >= yearAgo && date < shiftDate).length;
 }
 
+/** The class on the shift the substitute has had most often, or null. */
+function bestKnownClass(
+  candidate: Candidate,
+  shift: Shift,
+  shiftDate: string,
+): { className: string; visits: number } | null {
+  let best: { className: string; visits: number } | null = null;
+  for (const className of distinct(shift.lessons.map((l) => l.className))) {
+    const visits = recentVisits(candidate, shift.schoolId, className, shiftDate);
+    if (visits > 0 && (best === null || visits > best.visits)) {
+      best = { className, visits };
+    }
+  }
+  return best;
+}
+
 function times(count: number): string {
   const word = COUNT_WORDS[count] ?? String(count);
   return count === 1 ? `${word} gang` : `${word} ganger`;
+}
+
+/** Values in first-seen order, without null and without repeats. */
+function distinct<T>(values: readonly (T | null)[]): T[] {
+  const seen: T[] = [];
+  for (const value of values) {
+    if (value !== null && !seen.includes(value)) {
+      seen.push(value);
+    }
+  }
+  return seen;
+}
+
+/** "norsk", "norsk og matematikk", "norsk, matematikk og naturfag". Four or more: the first two and "flere fag". */
+function listWords(words: readonly string[]): string {
+  if (words.length > 3) {
+    return `${words[0]}, ${words[1]} og flere fag`;
+  }
+  if (words.length <= 1) {
+    return words[0] ?? "";
+  }
+  return `${words.slice(0, -1).join(", ")} og ${words[words.length - 1]}`;
+}
+
+/** " på 5. trinn", " på 5. og 6. trinn", or "" without grades. */
+function gradePhrase(grades: readonly number[]): string {
+  if (grades.length === 0) {
+    return "";
+  }
+  return ` på ${listWords(grades.map((g) => `${g}.`))} trinn`;
+}
+
+/**
+ * The subject reason, from the best match level found among the lessons:
+ * teaches the subject on the grade, on other grades, or a related subject.
+ * Lessons without a subject (SFO, duties) are left out.
+ */
+function subjectReason(candidate: Candidate, shift: Shift): string | null {
+  const levels = shift.lessons
+    .filter((lesson) => lesson.subject !== null)
+    .map((lesson) => ({ lesson, level: lessonSubjectMatch(candidate.substitute, lesson) }));
+
+  const full = levels.filter((l) => l.level === 1).map((l) => l.lesson);
+  if (full.length > 0) {
+    const subjects = distinct(full.map((l) => l.subject)).map((s) => SUBJECT_NAMES[s]);
+    return `Underviser i ${listWords(subjects)}${gradePhrase(distinct(full.map((l) => l.grade)))}`;
+  }
+  const otherGrades = levels.filter((l) => l.level === 0.6).map((l) => l.lesson);
+  if (otherGrades.length > 0) {
+    const subjects = distinct(otherGrades.map((l) => l.subject)).map((s) => SUBJECT_NAMES[s]);
+    return `Underviser i ${listWords(subjects)} på andre trinn`;
+  }
+  if (levels.some((l) => l.level === 0.4)) {
+    return "Underviser i et beslektet fag";
+  }
+  return null;
 }
 
 function positiveReasons(
@@ -81,22 +154,15 @@ function positiveReasons(
   const shiftDate = toLocal(shift.startsAt, timeZone).date;
   const weekday = toLocal(shift.startsAt, timeZone).weekday;
 
-  if (shift.subject !== null) {
-    const subject = SUBJECT_NAMES[shift.subject];
-    if (components.subjectMatch === 1) {
-      const where = shift.grade === null ? "" : ` på ${shift.grade}. trinn`;
-      reasons.push({ text: `Underviser i ${subject}${where}`, strength: components.subjectMatch });
-    } else if (components.subjectMatch === 0.6) {
-      reasons.push({ text: `Underviser i ${subject} på andre trinn`, strength: components.subjectMatch });
-    } else if (components.subjectMatch === 0.4) {
-      reasons.push({ text: `Underviser i et beslektet fag`, strength: components.subjectMatch });
-    }
+  const subject = subjectReason(candidate, shift);
+  if (subject !== null) {
+    reasons.push({ text: subject, strength: components.subjectMatch });
   }
 
-  const visits = shift.className === null ? 0 : recentVisits(candidate, shift, shiftDate);
-  if (visits > 0) {
+  const known = bestKnownClass(candidate, shift, shiftDate);
+  if (known !== null) {
     reasons.push({
-      text: `Har hatt ${shift.className} ${times(visits)} det siste året`,
+      text: `Har hatt ${known.className} ${times(known.visits)} det siste året`,
       // Knowing the class is often what matters most for the lesson (plan 7.3).
       strength: 1 + components.classFamiliarity,
     });
@@ -130,8 +196,11 @@ function caution(candidate: Candidate, shift: Shift, components: ScoreComponents
   if (candidate.stats !== null && components.acceptLikelihood <= 0.3) {
     return `svarer sjelden ja på ${WEEKDAY_PLURALS[weekday - 1]}`;
   }
-  if (shift.subject !== null && components.subjectMatch <= 0.1) {
-    return `underviser ikke i ${SUBJECT_NAMES[shift.subject]}`;
+  const subjects = distinct(shift.lessons.map((l) => l.subject));
+  if (subjects.length > 0 && components.subjectMatch <= 0.1) {
+    return subjects.length === 1
+      ? `underviser ikke i ${SUBJECT_NAMES[subjects[0]!]}`
+      : "underviser ikke i fagene på oppdraget";
   }
   if (components.preferenceMatch < 0.5) {
     return "passer dårlig med det vikaren har oppgitt som ønsket tid og trinn";

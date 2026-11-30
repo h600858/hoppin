@@ -1,4 +1,5 @@
 import type {
+  Lesson,
   ScoreComponents,
   Shift,
   Subject,
@@ -6,6 +7,7 @@ import type {
   SubstituteStats,
 } from "../generated/types";
 import type { ShiftContext } from "./filters";
+import { byLessonDuration } from "./lessons";
 import { minutesOfDay, toLocal } from "./local_time";
 import type { Candidate, MatchingInput } from "./types";
 
@@ -49,13 +51,18 @@ function daysBetween(from: string, to: string): number {
   return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
 }
 
+/** The lessons' subject match, weighted by duration (lessons.ts). */
+export function subjectMatch(substitute: Substitute, shift: Shift): number {
+  return byLessonDuration(shift.lessons, (lesson) => lessonSubjectMatch(substitute, lesson));
+}
+
 /**
- * No subject on the shift: 0.5. Same subject on the grade: 1.0.
+ * For one lesson. No subject: 0.5. Same subject on the grade: 1.0.
  * Same subject, other grades: 0.6. Related subject (same group in
  * RELATED_SUBJECTS): 0.4. Otherwise 0.1.
  */
-export function subjectMatch(substitute: Substitute, shift: Shift): number {
-  const subject = shift.subject;
+export function lessonSubjectMatch(substitute: Substitute, lesson: Lesson): number {
+  const subject = lesson.subject;
   if (subject === null) {
     return 0.5;
   }
@@ -63,8 +70,8 @@ export function subjectMatch(substitute: Substitute, shift: Shift): number {
   const teaching = substitute.qualifications.teachingSubjects;
   const sameSubject = teaching.filter((t) => t.subject === subject);
 
-  // A shift without a grade (rare) counts every grade as a match.
-  if (sameSubject.some((t) => shift.grade === null || t.grades.includes(shift.grade))) {
+  // A lesson without a grade (rare) counts every grade as a match.
+  if (sameSubject.some((t) => lesson.grade === null || t.grades.includes(lesson.grade))) {
     return 1;
   }
   if (sameSubject.length > 0) {
@@ -78,23 +85,33 @@ export function subjectMatch(substitute: Substitute, shift: Shift): number {
   return 0.1;
 }
 
-/**
- * 0 without stats or without a class. Find the visits for the same school
- * and class. Each visit before shiftDate weighs 0.5 ** (days ago / 120).
- * Result: 1 - Math.exp(-sum / 4).
- */
+/** How well the substitute knows the lessons' classes, weighted by duration (lessons.ts). */
 export function classFamiliarity(
   stats: SubstituteStats | null,
   shift: Shift,
   shiftDate: string,
 ): number {
-  if (stats === null || shift.className === null) {
+  return byLessonDuration(shift.lessons, (lesson) =>
+    familiarityWithClass(stats, shift.schoolId, lesson.className, shiftDate),
+  );
+}
+
+/**
+ * For one class. 0 without stats or without a class. Find the visits for the
+ * same school and class. Each visit before shiftDate weighs
+ * 0.5 ** (days ago / 120). Result: 1 - Math.exp(-sum / 4).
+ */
+export function familiarityWithClass(
+  stats: SubstituteStats | null,
+  schoolId: string,
+  className: string | null,
+  shiftDate: string,
+): number {
+  if (stats === null || className === null) {
     return 0;
   }
 
-  const visits = stats.classVisits.find(
-    (v) => v.schoolId === shift.schoolId && v.className === shift.className,
-  );
+  const visits = stats.classVisits.find((v) => v.schoolId === schoolId && v.className === className);
   if (visits === undefined) {
     return 0;
   }
@@ -161,8 +178,8 @@ export function fairness(
  * Average of three:
  * weekday in weekdays ? 1 : 0.3
  * local start >= earliestStart and local end <= latestEnd ? 1 : 0.2
- * grade in preferredGrades ? 1 : 0.5
- * An empty list means no preference and gives 1. A shift without grade gives 1.
+ * grade in preferredGrades ? 1 : 0.5, per lesson and weighted by duration
+ * An empty list means no preference and gives 1. A lesson without grade gives 1.
  */
 export function preferenceMatch(substitute: Substitute, shift: Shift, timeZone: string): number {
   const preferences = substitute.preferences;
@@ -176,12 +193,15 @@ export function preferenceMatch(substitute: Substitute, shift: Shift, timeZone: 
     start.minutes >= minutesOfDay(preferences.earliestStart) &&
     end.minutes <= minutesOfDay(preferences.latestEnd);
 
-  const gradeFits =
+  const gradeFits = byLessonDuration(shift.lessons, (lesson) =>
     preferences.preferredGrades.length === 0 ||
-    shift.grade === null ||
-    preferences.preferredGrades.includes(shift.grade);
+    lesson.grade === null ||
+    preferences.preferredGrades.includes(lesson.grade)
+      ? 1
+      : 0.5,
+  );
 
-  return ((weekdayFits ? 1 : 0.3) + (timeFits ? 1 : 0.2) + (gradeFits ? 1 : 0.5)) / 3;
+  return ((weekdayFits ? 1 : 0.3) + (timeFits ? 1 : 0.2) + gradeFits) / 3;
 }
 
 /** clamp01(1 - travelMinutes / 45). */

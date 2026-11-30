@@ -107,6 +107,7 @@ export interface AllSchemas {
   Channel?: Channel;
   AuthClaims?: AuthClaims;
   Absence?: Absence;
+  AdminTask?: AdminTask;
   Assignment?: Assignment;
   Availability?: Availability;
   CallResult?: CallResult;
@@ -225,6 +226,26 @@ export interface Absence {
   status: "active" | "withdrawn";
   reportedAt: Instant;
   reportedBy: DocumentId;
+}
+/**
+ * Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId or shiftId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.
+ */
+export interface AdminTask {
+  tenantId: DocumentId;
+  schoolId: DocumentId;
+  /**
+   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it.
+   */
+  kind: "long_absence" | "withdrawn_with_assignment";
+  status: "open" | "done";
+  absenceId: DocumentId | null;
+  shiftId: DocumentId | null;
+  createdAt: Instant;
+  resolvedAt: Instant | null;
+  /**
+   * The staffId of the admin who closed the task.
+   */
+  resolvedBy: DocumentId | null;
 }
 /**
  * A confirmed shift for one substitute. Collection: assignments. startsAt and endsAt are copied from the shift so a substitute's own assignments and time collisions can be queried directly.
@@ -522,7 +543,7 @@ export interface QuietHours {
   end: LocalTime;
 }
 /**
- * One shift to fill (oppdrag). Collection: shifts.
+ * One shift to fill (oppdrag): what one substitute is asked to cover for one absent person on one date in one role. The content is a list of lessons, and startsAt and endsAt span from the first to the last (decisions/0010). Collection: shifts.
  */
 export interface Shift {
   tenantId: DocumentId;
@@ -533,11 +554,15 @@ export interface Shift {
   endsAt: Instant;
   role: Role;
   /**
-   * Null for shifts without a class, for example SFO.
+   * The lessons and duties to cover, sorted by start.
+   *
+   * @minItems 1
+   * @maxItems 20
    */
-  className: ClassName | null;
-  subject: Subject | null;
-  grade: Grade | null;
+  lessons: Lesson[];
+  /**
+   * Set by an admin (or later the AI layer) when the whole shift needs formal competence. Lessons in a subject on the school's list need it regardless.
+   */
   requiresFormalCompetence: boolean;
   status: ShiftStatus;
   /**
@@ -547,6 +572,24 @@ export interface Shift {
   assignedSubstituteId: DocumentId | null;
   assignedAt: Instant | null;
   createdAt: Instant;
+}
+/**
+ * One lesson or duty in a shift. Copied from the timetable when the shift is built, so a later timetable change does not change a shift that exists.
+ */
+export interface Lesson {
+  startsAt: Instant;
+  endsAt: Instant;
+  /**
+   * Null without a class, for example SFO.
+   */
+  className: ClassName | null;
+  subject: Subject | null;
+  grade: Grade | null;
+  room: string | null;
+  /**
+   * The timetable entry it came from. Null for a lesson an admin added by hand.
+   */
+  timetableEntryId: DocumentId | null;
 }
 /**
  * One status change of a shift, written by transitionShift (rule 4). Collection: shifts/{shiftId}/events.

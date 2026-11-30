@@ -47,3 +47,22 @@ export function localDayBounds(date: string, timeZone: string): { startsAt: stri
     endsAt: localToInstant(nextDate(date), "00:00", timeZone),
   };
 }
+
+/** The local date of an instant, "2026-11-18T23:30:00.000Z" in Oslo -> "2026-11-19". */
+export function localDateOf(instant: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(instant));
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** ISO weekday of a local date, Monday = 1 and Sunday = 7. */
+export function isoWeekday(date: string): number {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  const sundayIsZero = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return sundayIsZero === 0 ? 7 : sundayIsZero;
+}

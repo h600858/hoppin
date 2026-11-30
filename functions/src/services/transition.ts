@@ -4,8 +4,10 @@ import { createDoc, type Doc, writeDoc } from "../data/docs";
 import {
   type OfferChange,
   planOfferTransition,
+  planShiftCreation,
   planShiftTransition,
   type ShiftChange,
+  type ShiftCreation,
 } from "../domain/transitions";
 import type { Instant, Offer, Shift } from "../generated/types";
 
@@ -36,6 +38,23 @@ export function transitionShift(
   writeDoc(tx, "shift", docRef(db, "shift", current.id), shift);
   createDoc(tx, "shiftEvent", shiftEvents(db, current.id).doc(), event);
   return { id: current.id, data: shift };
+}
+
+/**
+ * Creates a shift and its first event (null -> pending). Fails the
+ * transaction if the shift already exists, so call it only for IDs the
+ * transaction has read and found missing.
+ */
+export function createShift(
+  tx: Transaction,
+  db: Firestore,
+  planned: Doc<Shift>,
+  creation: ShiftCreation,
+  now: Instant,
+): void {
+  const event = planShiftCreation(planned.id, planned.data, creation, now);
+  createDoc(tx, "shift", docRef(db, "shift", planned.id), planned.data);
+  createDoc(tx, "shiftEvent", shiftEvents(db, planned.id).doc(), event);
 }
 
 /** Changes the status of an offer. Same rules as transitionShift. */

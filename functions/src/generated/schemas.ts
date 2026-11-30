@@ -82,6 +82,92 @@ export const schemas = [
   },
   {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.innhopp.no/adminTask.schema.json",
+    "title": "AdminTask",
+    "description": "Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId or shiftId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tenantId",
+      "schoolId",
+      "kind",
+      "status",
+      "absenceId",
+      "shiftId",
+      "createdAt",
+      "resolvedAt",
+      "resolvedBy"
+    ],
+    "properties": {
+      "tenantId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "schoolId": {
+        "$ref": "common.schema.json#/$defs/DocumentId"
+      },
+      "kind": {
+        "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it.",
+        "type": "string",
+        "enum": [
+          "long_absence",
+          "withdrawn_with_assignment"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "done"
+        ]
+      },
+      "absenceId": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "shiftId": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "createdAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      },
+      "resolvedAt": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "resolvedBy": {
+        "description": "The staffId of the admin who closed the task.",
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/assignment.schema.json",
     "title": "Assignment",
     "description": "A confirmed shift for one substitute. Collection: assignments. startsAt and endsAt are copied from the shift so a substitute's own assignments and time collisions can be queried directly.",
@@ -1453,7 +1539,7 @@ export const schemas = [
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/shift.schema.json",
     "title": "Shift",
-    "description": "One shift to fill (oppdrag). Collection: shifts.",
+    "description": "One shift to fill (oppdrag): what one substitute is asked to cover for one absent person on one date in one role. The content is a list of lessons, and startsAt and endsAt span from the first to the last (decisions/0010). Collection: shifts.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -1464,9 +1550,7 @@ export const schemas = [
       "startsAt",
       "endsAt",
       "role",
-      "className",
-      "subject",
-      "grade",
+      "lessons",
       "requiresFormalCompetence",
       "status",
       "deadlineAt",
@@ -1496,38 +1580,17 @@ export const schemas = [
       "role": {
         "$ref": "common.schema.json#/$defs/Role"
       },
-      "className": {
-        "description": "Null for shifts without a class, for example SFO.",
-        "anyOf": [
-          {
-            "$ref": "common.schema.json#/$defs/ClassName"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "subject": {
-        "anyOf": [
-          {
-            "$ref": "common.schema.json#/$defs/Subject"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "grade": {
-        "anyOf": [
-          {
-            "$ref": "common.schema.json#/$defs/Grade"
-          },
-          {
-            "type": "null"
-          }
-        ]
+      "lessons": {
+        "description": "The lessons and duties to cover, sorted by start.",
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Lesson"
+        },
+        "minItems": 1,
+        "maxItems": 20
       },
       "requiresFormalCompetence": {
+        "description": "Set by an admin (or later the AI layer) when the whole shift needs formal competence. Lessons in a subject on the school's list need it regardless.",
         "type": "boolean"
       },
       "status": {
@@ -1566,6 +1629,85 @@ export const schemas = [
       },
       "createdAt": {
         "$ref": "common.schema.json#/$defs/Instant"
+      }
+    },
+    "$defs": {
+      "Lesson": {
+        "title": "Lesson",
+        "description": "One lesson or duty in a shift. Copied from the timetable when the shift is built, so a later timetable change does not change a shift that exists.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "startsAt",
+          "endsAt",
+          "className",
+          "subject",
+          "grade",
+          "room",
+          "timetableEntryId"
+        ],
+        "properties": {
+          "startsAt": {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          "endsAt": {
+            "$ref": "common.schema.json#/$defs/Instant"
+          },
+          "className": {
+            "description": "Null without a class, for example SFO.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/ClassName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Subject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timetableEntryId": {
+            "description": "The timetable entry it came from. Null for a lesson an admin added by hand.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       }
     }
   },

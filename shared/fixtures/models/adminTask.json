@@ -1,0 +1,71 @@
+{
+  "valid": [
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "long_absence",
+      "status": "open",
+      "absenceId": "abs-003",
+      "shiftId": null,
+      "createdAt": "2026-11-18T19:12:00.000Z",
+      "resolvedAt": null,
+      "resolvedBy": null
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "withdrawn_with_assignment",
+      "status": "done",
+      "absenceId": "abs-001",
+      "shiftId": "abs-001_2026-11-19_laerer",
+      "createdAt": "2026-11-18T19:12:00.000Z",
+      "resolvedAt": "2026-11-19T07:00:00.000Z",
+      "resolvedBy": "staff-rektor"
+    }
+  ],
+  "invalid": [
+    {
+      "why": "unknown kind",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "kind": "sick_leave",
+        "status": "open",
+        "absenceId": "abs-003",
+        "shiftId": null,
+        "createdAt": "2026-11-18T19:12:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null
+      }
+    },
+    {
+      "why": "unknown status",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "kind": "long_absence",
+        "status": "pending",
+        "absenceId": "abs-003",
+        "shiftId": null,
+        "createdAt": "2026-11-18T19:12:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null
+      }
+    },
+    {
+      "why": "no free text or names on a task",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "kind": "long_absence",
+        "status": "open",
+        "absenceId": "abs-003",
+        "shiftId": null,
+        "createdAt": "2026-11-18T19:12:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null,
+        "note": "Anne er syk i tre uker"
+      }
+    }
+  ]
+}

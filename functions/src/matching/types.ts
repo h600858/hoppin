@@ -11,7 +11,7 @@ import type {
 // Input and output of the matching engine. Instants are ISO strings, exactly
 // as in the schemas, so test cases can be plain JSON in shared/fixtures.
 
-export const ALGORITHM_VERSION = "flow-1";
+export const ALGORITHM_VERSION = "flow-2";
 
 /** The parts of a school's configuration the engine uses. */
 export type MatchingConfig = Pick<SchoolConfig, "version" | "weights" | "filters" | "waves">;

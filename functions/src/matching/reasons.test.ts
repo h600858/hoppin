@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Shift, SubstituteStats } from "../generated/types";
 import { schemas } from "../generated/schemas";
-import { candidate, input, shift, substitute, toFill } from "../testing/matching_builders";
+import { candidate, input, lesson, shift, substitute, toFill } from "../testing/matching_builders";
 import { match } from "./match";
 import { EXCLUSION_TEXTS, offerReasons, schoolReason } from "./reasons";
 import type { Candidate } from "./types";
@@ -128,5 +128,76 @@ describe("schoolReason", () => {
     const decision = schemas.find((s) => s.title === "Decision")!;
     const filterNames = decision.properties.candidates.items.properties.excludedBy.anyOf[0].enum;
     expect(Object.keys(EXCLUSION_TEXTS).sort()).toEqual([...filterNames].sort());
+  });
+});
+
+describe("reasons for a shift with several lessons", () => {
+  const morning = (overrides: Parameters<typeof lesson>[0]) => lesson(overrides);
+  const day = shift({
+    startsAt: "2026-11-19T07:30:00.000Z",
+    endsAt: "2026-11-19T11:00:00.000Z",
+    lessons: [
+      morning({ startsAt: "2026-11-19T07:30:00.000Z", endsAt: "2026-11-19T08:15:00.000Z", subject: "norsk" }),
+      morning({ startsAt: "2026-11-19T08:15:00.000Z", endsAt: "2026-11-19T09:00:00.000Z" }),
+      morning({
+        startsAt: "2026-11-19T10:15:00.000Z",
+        endsAt: "2026-11-19T11:00:00.000Z",
+        className: "6A",
+        subject: "naturfag",
+        grade: 6,
+      }),
+    ],
+  });
+  const teachingAll = candidate("sub-1", {
+    stats: stats({
+      classVisits: [
+        { schoolId: "bjorkelia", className: "5A", dates: ["2026-11-12"] },
+        { schoolId: "bjorkelia", className: "6A", dates: ["2026-10-01", "2026-10-08", "2026-11-05"] },
+      ],
+    }),
+    substitute: substitute({
+      qualifications: {
+        ...substitute().qualifications,
+        teachingSubjects: [
+          { subject: "norsk", grades: [5, 6], level: 3 },
+          { subject: "matematikk", grades: [5, 6], level: 3 },
+          { subject: "naturfag", grades: [5, 6], level: 3 },
+        ],
+      },
+    }),
+  });
+
+  it("names every subject and grade the substitute teaches, and the class they know best", () => {
+    const { components } = evaluate(teachingAll, day);
+    const reasons = offerReasons(teachingAll, day, components, OSLO);
+    expect(reasons).toContain("Underviser i norsk, matematikk og naturfag på 5. og 6. trinn");
+    expect(reasons).toContain("Har hatt 6A tre ganger det siste året");
+  });
+
+  it("names only the subjects that match on the grade", () => {
+    const onlyMath = candidate("sub-1", {
+      substitute: substitute({
+        qualifications: {
+          ...substitute().qualifications,
+          teachingSubjects: [{ subject: "matematikk", grades: [5], level: 2 }],
+        },
+      }),
+    });
+    const { components } = evaluate(onlyMath, day);
+    expect(offerReasons(onlyMath, day, components, OSLO)).toContain("Underviser i matematikk på 5. trinn");
+  });
+
+  it("warns the school when the substitute teaches none of the subjects", () => {
+    const music = candidate("sub-1", {
+      stats: stats(),
+      substitute: substitute({
+        qualifications: {
+          ...substitute().qualifications,
+          teachingSubjects: [{ subject: "kroppsoving", grades: [5], level: 2 }],
+        },
+      }),
+    });
+    const { evaluation } = evaluate(music, day);
+    expect(schoolReason(music, day, evaluation, OSLO)).toMatch(/underviser ikke i fagene på oppdraget$/);
   });
 });

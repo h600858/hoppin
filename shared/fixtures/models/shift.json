@@ -6,11 +6,37 @@
       "absenceId": "abs-001",
       "date": "2026-11-19",
       "startsAt": "2026-11-19T07:30:00.000Z",
-      "endsAt": "2026-11-19T09:00:00.000Z",
+      "endsAt": "2026-11-19T13:00:00.000Z",
       "role": "laerer",
-      "className": "5B",
-      "subject": "matematikk",
-      "grade": 5,
+      "lessons": [
+        {
+          "startsAt": "2026-11-19T07:30:00.000Z",
+          "endsAt": "2026-11-19T08:15:00.000Z",
+          "className": "5B",
+          "subject": "norsk",
+          "grade": 5,
+          "room": "Rom 106",
+          "timetableEntryId": "tt-201"
+        },
+        {
+          "startsAt": "2026-11-19T08:15:00.000Z",
+          "endsAt": "2026-11-19T09:00:00.000Z",
+          "className": "5B",
+          "subject": "matematikk",
+          "grade": 5,
+          "room": "Rom 106",
+          "timetableEntryId": "tt-202"
+        },
+        {
+          "startsAt": "2026-11-19T12:15:00.000Z",
+          "endsAt": "2026-11-19T13:00:00.000Z",
+          "className": "6A",
+          "subject": "naturfag",
+          "grade": 6,
+          "room": null,
+          "timetableEntryId": "tt-207"
+        }
+      ],
       "requiresFormalCompetence": false,
       "status": "offering",
       "deadlineAt": "2026-11-19T06:45:00.000Z",
@@ -26,9 +52,17 @@
       "startsAt": "2026-11-19T12:00:00.000Z",
       "endsAt": "2026-11-19T15:30:00.000Z",
       "role": "sfo",
-      "className": null,
-      "subject": null,
-      "grade": null,
+      "lessons": [
+        {
+          "startsAt": "2026-11-19T12:00:00.000Z",
+          "endsAt": "2026-11-19T15:30:00.000Z",
+          "className": null,
+          "subject": null,
+          "grade": null,
+          "room": null,
+          "timetableEntryId": null
+        }
+      ],
       "requiresFormalCompetence": false,
       "status": "confirmed",
       "deadlineAt": null,
@@ -41,57 +75,315 @@
     {
       "why": "status is not a shift status",
       "doc": {
-        "tenantId": "bergen", "schoolId": "bjorkelia", "absenceId": "abs-001",
-        "date": "2026-11-19", "startsAt": "2026-11-19T07:30:00.000Z",
-        "endsAt": "2026-11-19T09:00:00.000Z", "role": "laerer", "className": "5B",
-        "subject": "matematikk", "grade": 5, "requiresFormalCompetence": false,
-        "status": "sent", "deadlineAt": null, "assignedSubstituteId": null,
-        "assignedAt": null, "createdAt": "2026-11-18T19:12:00.000Z"
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          },
+          {
+            "startsAt": "2026-11-19T08:15:00.000Z",
+            "endsAt": "2026-11-19T09:00:00.000Z",
+            "className": "5B",
+            "subject": "matematikk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-202"
+          },
+          {
+            "startsAt": "2026-11-19T12:15:00.000Z",
+            "endsAt": "2026-11-19T13:00:00.000Z",
+            "className": "6A",
+            "subject": "naturfag",
+            "grade": 6,
+            "room": null,
+            "timetableEntryId": "tt-207"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "status": "sent",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
       }
     },
     {
       "why": "startsAt is a local time, not an instant",
       "doc": {
-        "tenantId": "bergen", "schoolId": "bjorkelia", "absenceId": "abs-001",
-        "date": "2026-11-19", "startsAt": "08:30",
-        "endsAt": "2026-11-19T09:00:00.000Z", "role": "laerer", "className": "5B",
-        "subject": "matematikk", "grade": 5, "requiresFormalCompetence": false,
-        "status": "pending", "deadlineAt": null, "assignedSubstituteId": null,
-        "assignedAt": null, "createdAt": "2026-11-18T19:12:00.000Z"
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "08:30",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          },
+          {
+            "startsAt": "2026-11-19T08:15:00.000Z",
+            "endsAt": "2026-11-19T09:00:00.000Z",
+            "className": "5B",
+            "subject": "matematikk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-202"
+          },
+          {
+            "startsAt": "2026-11-19T12:15:00.000Z",
+            "endsAt": "2026-11-19T13:00:00.000Z",
+            "className": "6A",
+            "subject": "naturfag",
+            "grade": 6,
+            "room": null,
+            "timetableEntryId": "tt-207"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "status": "pending",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
       }
     },
     {
       "why": "unknown field (absent teacher's name must never be stored on a shift)",
       "doc": {
-        "tenantId": "bergen", "schoolId": "bjorkelia", "absenceId": "abs-001",
-        "date": "2026-11-19", "startsAt": "2026-11-19T07:30:00.000Z",
-        "endsAt": "2026-11-19T09:00:00.000Z", "role": "laerer", "className": "5B",
-        "subject": "matematikk", "grade": 5, "requiresFormalCompetence": false,
-        "status": "pending", "deadlineAt": null, "assignedSubstituteId": null,
-        "assignedAt": null, "createdAt": "2026-11-18T19:12:00.000Z",
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          },
+          {
+            "startsAt": "2026-11-19T08:15:00.000Z",
+            "endsAt": "2026-11-19T09:00:00.000Z",
+            "className": "5B",
+            "subject": "matematikk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-202"
+          },
+          {
+            "startsAt": "2026-11-19T12:15:00.000Z",
+            "endsAt": "2026-11-19T13:00:00.000Z",
+            "className": "6A",
+            "subject": "naturfag",
+            "grade": 6,
+            "room": null,
+            "timetableEntryId": "tt-207"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "status": "pending",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z",
         "absentTeacherName": "Ola Nordmann"
       }
     },
     {
-      "why": "grade outside 1 to 10",
+      "why": "a shift needs at least one lesson",
       "doc": {
-        "tenantId": "bergen", "schoolId": "bjorkelia", "absenceId": "abs-001",
-        "date": "2026-11-19", "startsAt": "2026-11-19T07:30:00.000Z",
-        "endsAt": "2026-11-19T09:00:00.000Z", "role": "laerer", "className": "5B",
-        "subject": "matematikk", "grade": 11, "requiresFormalCompetence": false,
-        "status": "pending", "deadlineAt": null, "assignedSubstituteId": null,
-        "assignedAt": null, "createdAt": "2026-11-18T19:12:00.000Z"
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [],
+        "requiresFormalCompetence": false,
+        "status": "pending",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
+      }
+    },
+    {
+      "why": "grade outside 1 to 10 in a lesson",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 11,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "status": "pending",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
+      }
+    },
+    {
+      "why": "unknown field in a lesson (no names in lessons either)",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201",
+            "teacherName": "Ola Nordmann"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "status": "pending",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
+      }
+    },
+    {
+      "why": "the old single class field is gone",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          },
+          {
+            "startsAt": "2026-11-19T08:15:00.000Z",
+            "endsAt": "2026-11-19T09:00:00.000Z",
+            "className": "5B",
+            "subject": "matematikk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-202"
+          },
+          {
+            "startsAt": "2026-11-19T12:15:00.000Z",
+            "endsAt": "2026-11-19T13:00:00.000Z",
+            "className": "6A",
+            "subject": "naturfag",
+            "grade": 6,
+            "room": null,
+            "timetableEntryId": "tt-207"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "status": "pending",
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z",
+        "className": "5B"
       }
     },
     {
       "why": "missing required field status",
       "doc": {
-        "tenantId": "bergen", "schoolId": "bjorkelia", "absenceId": "abs-001",
-        "date": "2026-11-19", "startsAt": "2026-11-19T07:30:00.000Z",
-        "endsAt": "2026-11-19T09:00:00.000Z", "role": "laerer", "className": "5B",
-        "subject": "matematikk", "grade": 5, "requiresFormalCompetence": false,
-        "deadlineAt": null, "assignedSubstituteId": null,
-        "assignedAt": null, "createdAt": "2026-11-18T19:12:00.000Z"
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          },
+          {
+            "startsAt": "2026-11-19T08:15:00.000Z",
+            "endsAt": "2026-11-19T09:00:00.000Z",
+            "className": "5B",
+            "subject": "matematikk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-202"
+          },
+          {
+            "startsAt": "2026-11-19T12:15:00.000Z",
+            "endsAt": "2026-11-19T13:00:00.000Z",
+            "className": "6A",
+            "subject": "naturfag",
+            "grade": 6,
+            "room": null,
+            "timetableEntryId": "tt-207"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
       }
     }
   ]

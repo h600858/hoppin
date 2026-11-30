@@ -14,11 +14,12 @@ function firstValid<T>(name: string): T {
 }
 
 describe("instantShape", () => {
-  it("finds the instants in shift and nothing else", () => {
+  it("finds the instants in shift, also inside the lessons, and nothing else", () => {
     expect(instantShape("shift")).toEqual({
       object: {
         startsAt: "instant",
         endsAt: "instant",
+        lessons: { array: { object: { startsAt: "instant", endsAt: "instant" } } },
         deadlineAt: "instant",
         assignedAt: "instant",
         createdAt: "instant",
@@ -56,6 +57,9 @@ describe("encode", () => {
     expect(data.date).toBe("2026-11-19");
     expect(data.assignedAt).toBeNull();
     expect(data.status).toBe("offering");
+    const [first] = data.lessons as { startsAt: unknown; className: unknown }[];
+    expect(first!.startsAt).toBeInstanceOf(Timestamp);
+    expect(first!.className).toBe("5A");
   });
 
   it("converts nested instants", () => {
@@ -89,7 +93,7 @@ describe("encode", () => {
 
 describe("decode", () => {
   it("is the inverse of encode for every valid example", () => {
-    for (const name of ["shift", "offer", "assignment", "decision", "schoolConfig", "callResult"] as const) {
+    for (const name of ["shift", "offer", "assignment", "decision", "schoolConfig", "callResult", "adminTask"] as const) {
       for (const doc of (readFixture(`models/${name}.json`) as ExampleSet).valid) {
         const typed = doc as never;
         const back = decode(name, `${name}/x`, encode(name, typed));

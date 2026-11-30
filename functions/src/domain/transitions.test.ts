@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { offer } from "../testing/builders";
 import { shift } from "../testing/matching_builders";
 import { validate } from "../schema/validate";
-import { IllegalTransitionError, planOfferTransition, planShiftTransition } from "./transitions";
+import { IllegalTransitionError, planOfferTransition, planShiftCreation, planShiftTransition } from "./transitions";
 
 const NOW = "2026-11-19T05:40:00.000Z";
 
@@ -24,7 +24,7 @@ describe("planShiftTransition", () => {
     expect(next.status).toBe("claimed");
     expect(next.assignedSubstituteId).toBe("sub-kari");
     expect(next.assignedAt).toBe(NOW);
-    expect(next.className).toBe("5A");
+    expect(next.lessons[0]!.className).toBe("5A");
     expect(event).toEqual({
       tenantId: "fjellvik",
       schoolId: "bjorkelia",
@@ -84,5 +84,19 @@ describe("planOfferTransition", () => {
     expect(() => planOfferTransition("o1", offer({ status: "undone" }), { to: "accepted" })).toThrow(
       IllegalTransitionError,
     );
+  });
+});
+
+describe("planShiftCreation", () => {
+  const creation = { actor: "system", actorId: null, cause: "absence_reported" } as const;
+
+  it("describes the first event, from null to pending", () => {
+    const event = planShiftCreation("s1", shift({ status: "pending" }), creation, NOW);
+    expect(event).toMatchObject({ shiftId: "s1", from: null, to: "pending", actor: "system", cause: "absence_reported" });
+    expect(validate("shiftEvent", event).ok).toBe(true);
+  });
+
+  it("refuses a new shift that does not start as pending", () => {
+    expect(() => planShiftCreation("s1", shift({ status: "offering" }), creation, NOW)).toThrow(IllegalTransitionError);
   });
 });

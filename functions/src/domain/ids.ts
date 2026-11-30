@@ -44,3 +44,13 @@ export function sha256(text: string): string {
 export function callResultId(callerId: string, idempotencyKey: string): string {
   return sha256(`${callerId}\n${idempotencyKey}`);
 }
+
+/** One shift per absence, local date and role (decisions/0010). */
+export function shiftId(absenceId: string, localDate: string, role: string): string {
+  return `${absenceId}_${localDate}_${role}`;
+}
+
+/** One task per situation: the absence or shift it is about, and the kind. */
+export function adminTaskId(subjectId: string, kind: string): string {
+  return `${subjectId}_${kind}`;
+}

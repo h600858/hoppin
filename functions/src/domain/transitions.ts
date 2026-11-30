@@ -66,6 +66,42 @@ export function planShiftTransition(
   return { shift, event };
 }
 
+/** Who made a new shift and why. A new shift always starts as pending. */
+export interface ShiftCreation {
+  actor: ShiftEvent["actor"];
+  actorId: string | null;
+  /** Short machine readable cause: absence_reported, added_by_admin. */
+  cause: string;
+}
+
+/**
+ * The first event of a shift: from null to pending. Throws for a shift that
+ * does not start as pending, so every shift enters the status machine at the
+ * same place.
+ */
+export function planShiftCreation(
+  shiftId: string,
+  shift: Shift,
+  creation: ShiftCreation,
+  now: Instant,
+): ShiftEvent {
+  if (shift.status !== "pending") {
+    throw new IllegalTransitionError("shift", shiftId, "(new)", shift.status);
+  }
+  return {
+    tenantId: shift.tenantId,
+    schoolId: shift.schoolId,
+    shiftId,
+    from: null,
+    to: "pending",
+    at: now,
+    actor: creation.actor,
+    actorId: creation.actorId,
+    offerId: null,
+    cause: creation.cause,
+  };
+}
+
 /** One status change of an offer. Offers have no event log: the shift's events and the offer's own times tell the story. */
 export interface OfferChange {
   to: OfferStatus;

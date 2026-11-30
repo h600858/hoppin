@@ -240,6 +240,12 @@ service cloud.firestore {
       allow read: if isAdminAt(resource.data.schoolId);
     }
 
+    // Det som trenger en beslutning fra et menneske (decisions/0010).
+    // Admin lukker dem via functions (steg 11), ikke ved å skrive her.
+    match /adminTasks/{taskId} {
+      allow read: if isAdminAt(resource.data.schoolId);
+    }
+
     // callResults og alt annet: ingen regel, altså stengt.
   }
 }

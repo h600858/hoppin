@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localDayBounds, localToInstant, nextDate, offsetMinutes } from "./local_day";
+import { isoWeekday, localDateOf, localDayBounds, localToInstant, nextDate, offsetMinutes } from "./local_day";
 
 const OSLO = "Europe/Oslo";
 
@@ -47,5 +47,21 @@ describe("localDayBounds", () => {
       startsAt: "2026-10-24T22:00:00.000Z",
       endsAt: "2026-10-25T23:00:00.000Z",
     });
+  });
+});
+
+describe("localDateOf", () => {
+  it("uses the local date, not the UTC date", () => {
+    expect(localDateOf("2026-11-18T23:30:00.000Z", OSLO)).toBe("2026-11-19");
+    expect(localDateOf("2026-11-18T22:59:59.999Z", OSLO)).toBe("2026-11-18");
+    expect(localDateOf("2026-06-14T22:00:00.000Z", OSLO)).toBe("2026-06-15");
+  });
+});
+
+describe("isoWeekday", () => {
+  it("is 1 on Monday and 7 on Sunday", () => {
+    expect(isoWeekday("2026-11-16")).toBe(1);
+    expect(isoWeekday("2026-11-19")).toBe(4);
+    expect(isoWeekday("2026-11-22")).toBe(7);
   });
 });

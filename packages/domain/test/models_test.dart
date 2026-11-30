@@ -21,6 +21,7 @@ final Map<String, RoundTrip> models = {
   'availability': (map) => Availability.fromMap(map).toMap(),
   'decision': (map) => Decision.fromMap(map).toMap(),
   'escalation': (map) => Escalation.fromMap(map).toMap(),
+  'adminTask': (map) => AdminTask.fromMap(map).toMap(),
 };
 
 void main() {

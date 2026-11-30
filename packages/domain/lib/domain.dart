@@ -3,6 +3,7 @@ export 'src/enums.dart';
 export 'src/hello.dart';
 export 'src/json/wire_enum.dart';
 export 'src/models/absence.dart';
+export 'src/models/admin_task.dart';
 export 'src/models/assignment.dart';
 export 'src/models/availability.dart';
 export 'src/models/decision.dart';

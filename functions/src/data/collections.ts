@@ -22,6 +22,7 @@ export const COLLECTIONS: Readonly<Record<CollectionSchema, string>> = {
   decision: "decisions",
   escalation: "escalations",
   callResult: "callResults",
+  adminTask: "adminTasks",
 };
 
 export function collection(db: Firestore, name: CollectionSchema): CollectionReference {

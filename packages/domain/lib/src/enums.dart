@@ -172,3 +172,24 @@ enum ShiftEventActor implements WireEnum {
   @override
   final String value;
 }
+
+/// What kind of decision an admin task asks for (adminTask.schema.json).
+enum AdminTaskKind implements WireEnum {
+  longAbsence('long_absence'),
+  withdrawnWithAssignment('withdrawn_with_assignment');
+
+  const AdminTaskKind(this.value);
+
+  @override
+  final String value;
+}
+
+enum AdminTaskStatus implements WireEnum {
+  open('open'),
+  done('done');
+
+  const AdminTaskStatus(this.value);
+
+  @override
+  final String value;
+}

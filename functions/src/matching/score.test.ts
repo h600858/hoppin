@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SubstituteStats } from "../generated/types";
-import { candidate, input, shift, substitute, toFill } from "../testing/matching_builders";
+import { candidate, input, lesson, shift, substitute, toFill } from "../testing/matching_builders";
 import { shiftContext } from "./filters";
 import {
   acceptLikelihood,
@@ -260,5 +260,49 @@ describe("poolStats", () => {
     const a = candidate("a", { stats: stats({ assignmentsLast30Days: 3 }) });
     const b = candidate("b", { substitute: substitute({ preferences: { ...substitute().preferences, maxDaysPerWeek: 2 } }) });
     expect(poolStats([a, b])).toEqual({ desiredDaysTotal: 7, assignmentsLast30DaysTotal: 3 });
+  });
+});
+describe("components on a shift with several lessons (weighted by duration)", () => {
+  // 90 minutes of 5A matematikk, then 45 minutes of 6A norsk.
+  const day = shift({
+    startsAt: "2026-11-19T07:30:00.000Z",
+    endsAt: "2026-11-19T10:00:00.000Z",
+    lessons: [
+      lesson(),
+      lesson({
+        startsAt: "2026-11-19T09:15:00.000Z",
+        endsAt: "2026-11-19T10:00:00.000Z",
+        className: "6A",
+        subject: "norsk",
+        grade: 6,
+      }),
+    ],
+  });
+
+  it("subjectMatch: full match for two thirds of the time, no match for the rest", () => {
+    // matematikk on grade 5 is 1.0 (90 min), norsk is unrelated: 0.1 (45 min).
+    expect(subjectMatch(teaching("matematikk", [5]), day)).toBeCloseTo((90 * 1 + 45 * 0.1) / 135, 10);
+  });
+
+  it("classFamiliarity: knowing only 5A counts for its share of the day", () => {
+    const knows5A = stats({
+      classVisits: [{ schoolId: "bjorkelia", className: "5A", dates: ["2026-11-12", "2026-11-05"] }],
+    });
+    const only5A = classFamiliarity(knows5A, shift(), "2026-11-19");
+    expect(classFamiliarity(knows5A, day, "2026-11-19")).toBeCloseTo((only5A * 90) / 135, 10);
+  });
+
+  it("preferenceMatch: the grade part is weighted by duration", () => {
+    const prefers5 = substitute({
+      preferences: {
+        ...substitute().preferences,
+        weekdays: [],
+        earliestStart: "07:00",
+        latestEnd: "17:00",
+        preferredGrades: [5],
+      },
+    });
+    // weekday 1, time 1, grade (90 * 1 + 45 * 0.5) / 135.
+    expect(preferenceMatch(prefers5, day, "Europe/Oslo")).toBeCloseTo((1 + 1 + 112.5 / 135) / 3, 10);
   });
 });

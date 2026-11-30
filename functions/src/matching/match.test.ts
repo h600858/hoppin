@@ -259,7 +259,7 @@ describe("match", () => {
 
   it("records the algorithm and configuration version", () => {
     const result = match(input());
-    expect(result.algorithmVersion).toBe("flow-1");
+    expect(result.algorithmVersion).toBe("flow-2");
     expect(result.configVersion).toBe(1);
   });
 });

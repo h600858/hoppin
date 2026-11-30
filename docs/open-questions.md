@@ -38,7 +38,9 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     `confirmed -> cancelled` være lov, og skal oppdraget da fylles på nytt (tilbake til
     `offering`) i stedet for å ende som `cancelled`? Og kan et `escalated` oppdrag bli
     `withdrawn` hvis læreren blir frisk? Statusmaskinen følger kontrakten til dette er
-    avklart.
+    avklart. *Foreløpig (steg 5):* når et fravær trekkes, står oppdrag en vikar har
+    tatt urørt, og admin får en oppgave (`withdrawn_with_assignment`) med forslagene
+    «La vikaren komme» og «Avlys oppdraget».
 
 11. **Kollisjon ved ja.** `claimShift` sjekker ikke om vikaren allerede har et annet
     oppdrag på samme tid. Matchingen unngår det, men et tilbud kan være laget før vikaren
@@ -46,6 +48,16 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
 12. **Utilgjengelig hele dagen og åpne tilbud.** Når en vikar sier nei med
     «utilgjengelig hele dagen», står andre åpne tilbud samme dag fortsatt åpne. Skal de
     trekkes automatisk?
+
+13. **Langtidsfravær.** Over 14 dager lages ingen oppdrag, bare en oppgave til admin
+    med forslagene fast vikar, dag for dag eller løse internt. Er 14 dager riktig
+    grense, og vil skolen at systemet dekker de første dagene mens admin bestemmer
+    seg?
+14. **Skolerute.** Byggeren kjenner ikke til fridager, planleggingsdager og ferier.
+    Hvor kommer skoleruten fra (kommunen, Visma), og hvordan legges den inn?
+15. **Dele et oppdrag.** Et oppdrag er hele dagen for én person. Hvor ofte deler
+    skolen en dag på to vikarer, eller dekker noen timer internt? Avgjør hvor tidlig
+    admin-web må kunne dele oppdrag og fjerne timer.
 
 ## Drift
 

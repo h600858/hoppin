@@ -2,7 +2,6 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { collection, docRef, shiftEvents } from "../data/collections";
 import { readDoc, readQuery } from "../data/docs";
 import { fixedClock } from "../domain/clock";
-import type { Shift } from "../generated/types";
 import { put, seedBjorkelia, testDb } from "../testing/emulator";
 import { NOW, shift } from "../testing/matching_builders";
 import { runMatching } from "./run_matching";
@@ -15,7 +14,7 @@ const { db } = t;
 const deps = { db, clock: fixedClock(new Date(NOW)) };
 const admin = { actor: "admin", actorId: "staff-rektor" } as const;
 
-const SHIFTS: Record<string, Partial<Shift>> = {
+const SHIFTS: Record<string, Parameters<typeof shift>[0]> = {
   "s-5a": { className: "5A", grade: 5, subject: "matematikk" },
   "s-6a": { className: "6A", grade: 6, subject: "norsk" },
   "s-3a": {

@@ -63,6 +63,8 @@ export const HARD_FILTERS: readonly HardFilter[] = [
     excludes: (candidate, context) => !candidate.substitute.roles.includes(context.toFill.shift.role),
   },
   {
+    // The whole span from the first to the last lesson, also free periods in
+    // between: the substitute is at the school for the whole shift.
     name: "time_collision",
     enabled: (input) => input.config.filters.timeCollision,
     excludes: (candidate, context) => {
@@ -71,15 +73,17 @@ export const HARD_FILTERS: readonly HardFilter[] = [
     },
   },
   {
+    // A block on any of the shift's classes excludes.
     name: "class_block",
     enabled: (input) => input.config.filters.classBlocks,
     excludes: (candidate, context) => {
-      const { schoolId, className } = context.toFill.shift;
-      return (
-        className !== null &&
-        candidate.substitute.classBlocks.some(
-          (block) => block.schoolId === schoolId && block.className === className,
-        )
+      const { schoolId, lessons } = context.toFill.shift;
+      return lessons.some(
+        (lesson) =>
+          lesson.className !== null &&
+          candidate.substitute.classBlocks.some(
+            (block) => block.schoolId === schoolId && block.className === lesson.className,
+          ),
       );
     },
   },
@@ -102,32 +106,36 @@ export const HARD_FILTERS: readonly HardFilter[] = [
     },
   },
   {
-    // Applies when the shift requires it or its subject is on the school's list.
+    // Checked per lesson. A lesson needs formal competence when the shift
+    // requires it or the lesson's subject is on the school's list. The
+    // candidate must be qualified for every lesson that needs it.
     name: "formal_competence",
     enabled: always,
     excludes: (candidate, context, input) => {
       const { shift } = context.toFill;
       const { formalCompetence, formalCompetenceSubjects } = input.config.filters;
-      const required =
-        shift.requiresFormalCompetence ||
-        (shift.subject !== null && formalCompetenceSubjects.includes(shift.subject));
-      if (!required) {
+      const needing = shift.lessons.filter(
+        (lesson) =>
+          shift.requiresFormalCompetence ||
+          (lesson.subject !== null && formalCompetenceSubjects.includes(lesson.subject)),
+      );
+      if (needing.length === 0) {
         return false;
       }
       const qualifications = candidate.substitute.qualifications;
       if (formalCompetence.requireTeacherEducation && !qualifications.teacherEducation) {
         return true;
       }
-      if (shift.subject === null) {
-        return false;
-      }
-      const qualified = qualifications.teachingSubjects.some(
-        (teaching) =>
-          teaching.subject === shift.subject &&
-          teaching.level >= formalCompetence.minLevel &&
-          (shift.grade === null || teaching.grades.includes(shift.grade)),
+      return needing.some(
+        (lesson) =>
+          lesson.subject !== null &&
+          !qualifications.teachingSubjects.some(
+            (teaching) =>
+              teaching.subject === lesson.subject &&
+              teaching.level >= formalCompetence.minLevel &&
+              (lesson.grade === null || teaching.grades.includes(lesson.grade)),
+          ),
       );
-      return !qualified;
     },
   },
   {

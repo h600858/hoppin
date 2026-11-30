@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-11-24 (steg 4)
+Sist oppdatert: 2026-11-30 (steg 5)
 
 ## Gjort
 
@@ -52,8 +52,8 @@ Sist oppdatert: 2026-11-24 (steg 4)
 - **3.6:** korte norske begrunnelser til vikaren og til skolen, uten fritekst fra
   input (regel 11).
 
-**Steg 4: Firestore, transaksjoner og regler** er skrevet (decisions/0009), men
-emulatortestene er ikke kjørt ennå (se kjente problemer).
+**Steg 4: Firestore, transaksjoner og regler** er ferdig (decisions/0009), med
+alle emulatortester grønne.
 
 - **4.1 Datatilgang:** `src/data/` med én `firebase-admin`-oppstart, kodek som gjør
   ISO-tekst om til `Timestamp` etter skjemaet og validerer begge veier, og typede
@@ -74,24 +74,68 @@ emulatortestene er ikke kjørt ennå (se kjente problemer).
   for resten av oppdragets lokale dag (`src/domain/local_day.ts`, med sommertid).
 - **4.6 Regler:** fullstendige regeltester per rolle og samling i
   `src/rules/firestore.rules.emulator.test.ts`, og et skjelett i `firestore.rules`
-  med TODO per regel. **Eirik skriver reglene.**
+  med regler for hver samling.
 - **4.7 CI:** jobben `emulator` kjører alle emulatortester. `firestore.indexes.json`
   har indeksene spørringene trenger.
 
+**Steg 5: Fra fravær til oppdrag** er skrevet (decisions/0010), men venter på tre
+funksjoner Eirik skriver inn (se neste steg).
+
+- **5.0 Bygd for endring:** decisions/0010 med sju prinsipper, og en seksjon i
+  CLAUDE.md. Oppskrift for skjemaendringer.
+- **5.1 Skjema:** et oppdrag er én person, én dato og én rolle, med en liste over
+  timer (`lessons`). `className`, `subject` og `grade` på oppdraget er borte. Ny
+  samling `adminTasks` for det som trenger et menneske. Dart-modellene `Shift`,
+  `Lesson` og `AdminTask` er oppdatert.
+- **5.2 Matchemotoren:** klassesperre på en av klassene utelukker, formell
+  kompetanse sjekkes per time, og fagtreff, klassekjennskap og ønsket trinn er
+  snitt vektet etter varighet (`byLessonDuration`). Begrunnelsene nevner alle fag
+  og den klassen vikaren kjenner best. `ALGORITHM_VERSION` er `flow-2`.
+- **5.3 Behovsbyggeren:** `src/domain/shift_builder.ts` lager ett oppdrag per dato og
+  rolle fra timeplanen, med sommertid, delvis overlapp (hele timen tas med) og
+  ferdige timer. Over 14 dager blir det ingen oppdrag, men en oppgave til admin.
+- **5.4 Oppretting:** `createShift` (hendelse fra `null` til `pending`),
+  `buildShiftsForAbsence` i én transaksjon og triggeren `onAbsenceCreated`.
+- **5.5 Tilbaketrekking:** callablen `withdrawAbsence`. Åpne oppdrag og tilbud
+  trekkes. Oppdrag en vikar har tatt, står urørt og gir en oppgave til admin.
+  Forslagene til admin per oppgavetype ligger i `src/domain/admin_tasks.ts`.
+- **5.6 Tester:** fravær til oppdrag til matching og tilbake på Bjørkelia, kjørt mot
+  minnedatabasen (43 av 43 grønne). Regler for `adminTasks`.
+
 ## Neste steg
 
-1. Eirik skriver `firestore.rules` til regeltestene er grønne.
-2. Kjør `npm run test:emulator:ci` lokalt og se at transaksjonstestene er grønne.
-3. **Steg 5:** fra fravær til oppdrag via timeplanen, og `withdrawAbsence`.
+1. Eirik skriver inn `byLessonDuration`, `planShiftsForAbsence` og `decideWithdraw`
+   (koden står i gjennomgangen). Til da er 64 enhetstester røde og lint feiler.
+2. Kjør `dart test` i `packages/domain` og `npm run test:emulator:ci` i `functions`.
+3. **Steg 6:** innlogging med telefon, custom claims og koblingen til ansatt eller vikar.
+
+## Prøv selv i emulatoren
+
+1. `cd functions; npm run emulators` og i et nytt vindu `npm run seed`.
+2. I Emulator UI (http://127.0.0.1:4000), Firestore: lag et dokument i `absences`
+   med alle feltene i `absence.schema.json`: `tenantId: "fjellvik"`,
+   `schoolId: "bjorkelia"`, `staffId: "staff-5a"`, `startsAt` og `endsAt` som
+   Timestamp rundt en torsdag, `comment: null`, `source: "staff"`,
+   `status: "active"`, `reportedAt` (Timestamp) og `reportedBy: "staff-5a"`.
+3. Triggeren lager oppdraget. Det ligger i `shifts` med seks timer i `lessons` og
+   `status: "pending"`, og hendelsen ligger i `shifts/{id}/events`.
+4. `runMatchingNow` krever innlogging som admin, som kommer i steg 6. Til da viser
+   emulatortesten «feeds matching» i `src/services/absence.emulator.test.ts` resten.
 
 ## Kjente problemer
 
-- **Emulatortestene for steg 4 er ikke kjørt mot ekte emulator.** De ble skrevet i et
-  miljø uten tilgang til Firestore-emulatoren. Logikken er kjørt mot en midlertidig
-  minnedatabase (33 av 33 grønne), men ekte transaksjoner med samtidighet er bare
-  testet når `npm run test:emulator:ci` kjøres lokalt eller i CI.
-- Regeltestene er røde til `firestore.rules` er skrevet, og CI-jobben `emulator` er
-  rød så lenge.
+- **Emulatortestene for steg 5 og Dart-endringene er ikke kjørt** i miljøet de ble
+  skrevet i. Kjør `npm run test:emulator:ci` og `dart test` før commit.
+- Firestore-reglene kan ikke sjekke innholdet i lister. En vikar kan lagre ugyldige
+  verdier i `preferences.weekdays`, og da feiler lesingen av vikaren i matchingen.
+  Løses før appen tar i bruk preferanser (steg 6): endring via callable, eller
+  matching som hopper over én ugyldig vikar.
+- Tidskollisjon gjelder hele oppdraget, også fritimer mellom timene.
+- Grensen på 14 dager for langtidsfravær er en konstant (`MAX_ABSENCE_DAYS`). Flyttes
+  til `schoolConfigs` hvis skolene vil ha ulike grenser.
+- Ingen skoleruteplan ennå: byggeren lager oppdrag også på fridager og i ferier hvis
+  timeplanen gjelder.
+- Fravær uten person (ledig stilling) gir ingen oppdrag. Admin lager dem i steg 11.
 - Tilbud lages som `queued` og sendes ikke før steg 8. For å prøve `claimShift`
   for hånd i emulatoren må tilbudet settes til `sent` i Emulator UI.
 - `confirmClaim` kalles bare fra tester til steg 7 planlegger den ved angrefristens slutt.

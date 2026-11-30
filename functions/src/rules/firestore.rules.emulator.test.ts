@@ -132,6 +132,7 @@ const DATA: Record<string, unknown> = {
   "decisions/s1_1": example("decision", { shiftId: "s1" }),
   "escalations/esc-1": example("escalation", { shiftId: "s1" }),
   "callResults/r1": example("callResult"),
+  "adminTasks/t1": example("adminTask", { schoolId: "bjorkelia" }),
 };
 
 beforeAll(async () => {
@@ -456,6 +457,19 @@ describe("decisions and escalations", () => {
     await assertFails(read(as(KARI), "decisions/s1_1"));
     await assertFails(read(as(KARI), "escalations/esc-1"));
     await assertFails(setDoc(doc(as(REKTOR), "decisions/s1_2"), { shiftId: "s1" }));
+  });
+});
+
+describe("adminTasks", () => {
+  it("are readable for the school's admin", async () => {
+    await assertSucceeds(read(as(REKTOR), "adminTasks/t1"));
+  });
+
+  it("are not readable for staff, substitutes or admins at other schools, and never written by clients", async () => {
+    await assertFails(read(as(ANNE), "adminTasks/t1"));
+    await assertFails(read(as(KARI), "adminTasks/t1"));
+    await assertFails(read(as(NORDLI_ADMIN), "adminTasks/t1"));
+    await assertFails(updateDoc(doc(as(REKTOR), "adminTasks/t1"), { status: "done" }));
   });
 });
 

@@ -3,6 +3,7 @@ import addFormats from "ajv-formats";
 import { schemas } from "../generated/schemas";
 import type {
   Absence,
+  AdminTask,
   Assignment,
   AuthClaims,
   Availability,
@@ -49,6 +50,7 @@ export interface SchemaTypes {
   decision: Decision;
   escalation: Escalation;
   callResult: CallResult;
+  adminTask: AdminTask;
 }
 
 export type SchemaName = keyof SchemaTypes;

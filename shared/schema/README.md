@@ -21,6 +21,7 @@ byggeklosser (ID, tid, trinn, fag, statuser, og `AuthClaims` for roller) og
 | `availability.schema.json` | Availability | availability |
 | `decision.schema.json` | Decision | decisions |
 | `escalation.schema.json` | Escalation | escalations |
+| `adminTask.schema.json` | AdminTask | adminTasks (bare functions skriver, decisions/0010) |
 | `callResult.schema.json` | CallResult | callResults (bare functions, decisions/0009) |
 | `callables.json` | `<Navn>Request` og `<Navn>Response` | (callable functions) |
 

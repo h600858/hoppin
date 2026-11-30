@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HardFilterName } from "../generated/types";
-import { candidate, input, shift, substitute, toFill } from "../testing/matching_builders";
+import { candidate, input, lesson, shift, substitute, toFill } from "../testing/matching_builders";
 import { excludedBy, shiftContext } from "./filters";
 import type { Candidate, MatchingInput, ShiftToFill } from "./types";
 
@@ -201,5 +201,72 @@ describe("hard filters", () => {
       }),
     });
     expect(check(everythingWrong)).toBe("police_certificate");
+  });
+});
+
+// A day for Anne: 5A norsk and matematikk in the morning, 6A naturfag after lunch.
+const annesDay = toFill("shift-1", {
+  shift: shift({
+    startsAt: "2026-11-19T07:30:00.000Z",
+    endsAt: "2026-11-19T12:15:00.000Z",
+    lessons: [
+      lesson({ startsAt: "2026-11-19T07:30:00.000Z", endsAt: "2026-11-19T08:15:00.000Z", subject: "norsk" }),
+      lesson({ startsAt: "2026-11-19T08:15:00.000Z", endsAt: "2026-11-19T09:00:00.000Z" }),
+      lesson({
+        startsAt: "2026-11-19T11:30:00.000Z",
+        endsAt: "2026-11-19T12:15:00.000Z",
+        className: "6A",
+        subject: "naturfag",
+        grade: 6,
+      }),
+    ],
+  }),
+});
+
+describe("hard filters on a shift with several lessons", () => {
+  it("class_block: a block on any of the classes excludes", () => {
+    const blocked6A = candidate("sub-1", {
+      substitute: substitute({
+        classBlocks: [{ schoolId: "bjorkelia", className: "6A", reason: "Avtalt", since: "2026-09-01" }],
+      }),
+    });
+    expect(check(blocked6A, annesDay)).toBe("class_block");
+  });
+
+  it("time_collision: busy in a free period between lessons still collides", () => {
+    const busyAtTen = candidate("sub-1", {
+      busy: [{ kind: "assignment", startsAt: "2026-11-19T09:30:00.000Z", endsAt: "2026-11-19T10:15:00.000Z" }],
+    });
+    expect(check(busyAtTen, annesDay)).toBe("time_collision");
+  });
+
+  describe("formal_competence, checked per lesson", () => {
+    const run = input();
+    run.config.filters.formalCompetenceSubjects = ["naturfag"];
+    const qualified = (subjects: { subject: "naturfag" | "norsk"; grades: number[]; level: number }[]) =>
+      candidate("sub-1", {
+        substitute: substitute({
+          qualifications: { ...base.qualifications, teacherEducation: true, teachingSubjects: subjects },
+        }),
+      });
+
+    it("needs the subject only for the lessons on the school's list", () => {
+      expect(check(qualified([{ subject: "naturfag", grades: [6], level: 3 }]), annesDay, run)).toBeNull();
+    });
+
+    it("excludes when the lesson on the list is not covered", () => {
+      expect(check(qualified([{ subject: "naturfag", grades: [5], level: 3 }]), annesDay, run)).toBe(
+        "formal_competence",
+      );
+      expect(check(qualified([{ subject: "norsk", grades: [5, 6], level: 3 }]), annesDay, run)).toBe(
+        "formal_competence",
+      );
+    });
+
+    it("needs every lesson with a subject when the whole shift requires it", () => {
+      const required = toFill("shift-1", { shift: { ...annesDay.shift, requiresFormalCompetence: true } });
+      const onlyNaturfag = qualified([{ subject: "naturfag", grades: [6], level: 3 }]);
+      expect(check(onlyNaturfag, required)).toBe("formal_competence");
+    });
   });
 });

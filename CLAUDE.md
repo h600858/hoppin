@@ -57,17 +57,36 @@ referanse, ikke kode som skal oversettes).
     `Semantics` på ikonknapper, status med både farge og tekst, tåler 200 % tekst.
 14. Ingen nye pakker uten at eieren har godkjent dem (se Pakker under).
 
+## Bygd for endring (decisions/0010)
+
+Skjemaene og motoren kommer til å endre seg når skolene tar systemet i bruk. Derfor:
+
+- Det som avgjør noe er rene funksjoner. Firestore, triggere og callables bare leser,
+  spør og skriver.
+- Det som kan variere mellom skoler, ligger i `schoolConfigs`, ikke i koden.
+- Nye filtre, poengdeler og oppgavetyper (`adminTasks.kind`) legges til i lister.
+- Skjemaendring: skjema, eksempeldata, `npm run gen:types`, Dart-modell med test, og
+  migrering for data som finnes (fra steg 12).
+- Endrer motoren oppførsel, går `ALGORITHM_VERSION` opp.
+
 ## Domenet i korte trekk
 
 Samlinger (decisions/0006): tenants, schools, schoolConfigs, staff, substitutes,
 substituteStats, timetable, absences, shifts, offers, assignments, availability,
-decisions, escalations, callResults. Hendelser i `shifts/{id}/events`. Faste
-dokument-ID-er og roller som custom claims: decisions/0009. Engelske feltnavn, norske verdier. Tidspunkt i UTC,
+decisions, escalations, callResults, adminTasks. Hendelser i `shifts/{id}/events`.
+Faste dokument-ID-er og roller som custom claims: decisions/0009.
+
+Et oppdrag er det én vikar blir spurt om: én person som er borte, én dato og én rolle,
+med en liste over timer (`lessons`) som innhold (decisions/0010). Fravær blir oppdrag
+via timeplanen (`onAbsenceCreated`). Det systemet ikke skal avgjøre selv, blir en
+oppgave i `adminTasks`.
+
+Engelske feltnavn, norske verdier. Tidspunkt i UTC,
 klokkeslett `"HH:mm"` lokal tid, dato `"YYYY-MM-DD"` (se 0006).
 
 Ordliste: vikar = substitute, oppdrag = shift, forespørsel = offer, fravær = absence,
 tildeling = assignment, ansatt = staff, kommune = tenant, politiattest =
-policeCertificate, fag = subject, trinn = grade, klasse = className, bølge = wave,
+policeCertificate, fag = subject, trinn = grade, klasse = className, time = lesson, bølge = wave,
 stilletid = quietHours, hastegrad = urgency, eskalering = escalation.
 
 Statusmaskin for shifts:
@@ -133,7 +152,8 @@ functions/          Cloud Functions, TypeScript
   src/matching/     matchemotoren
   src/domain/       rene regler: statusmaskin, overganger, svar, ID-er, clock-provider
   src/data/         Firestore: kodek, samlinger, typede lese- og skrivehjelpere
-  src/services/     transaksjonene: runMatching, claimShift, undoClaim, declineOffer
+  src/services/     transaksjonene: runMatching, svarene (claim, undo, decline),
+                    buildShiftsForAbsence, withdrawAbsence
   src/callables/    tynne handlere: auth (custom claims), kontrakt, kall til services
   src/dispatch/     bølger og utsending
   src/ai/           tom, senere
