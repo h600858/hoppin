@@ -1,0 +1,10 @@
+{
+  "valid": [
+    { "offsetMs": 0, "updatedAt": "2026-11-30T14:00:00.000Z" },
+    { "offsetMs": 7200000, "updatedAt": "2026-11-30T14:00:00.000Z" }
+  ],
+  "invalid": [
+    { "why": "the offset is whole milliseconds", "doc": { "offsetMs": 1.5, "updatedAt": "2026-11-30T14:00:00.000Z" } },
+    { "why": "only the offset is stored", "doc": { "offsetMs": 0, "now": "2026-12-01T06:00:00.000Z", "updatedAt": "2026-11-30T14:00:00.000Z" } }
+  ]
+}

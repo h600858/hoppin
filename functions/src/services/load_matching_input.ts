@@ -3,7 +3,7 @@ import { logger } from "firebase-functions/logger";
 import { isoToTimestamp } from "../data/codec";
 import { collection, docRef } from "../data/collections";
 import { type Doc, readDoc, readDocs, readQuery, readQueryTolerant } from "../data/docs";
-import type { Shift } from "../generated/types";
+import type { SchoolConfig, Shift } from "../generated/types";
 import type { BusyPeriod, Candidate, MatchingInput, ShiftToFill } from "../matching";
 import type { SchemaTypes } from "../schema/validate";
 
@@ -24,11 +24,24 @@ import type { SchemaTypes } from "../schema/validate";
 /** Firestore allows at most 30 values in an "in" filter. */
 const IN_LIMIT = 30;
 
+export interface LoadedRun {
+  input: MatchingInput;
+  /** Not part of the engine's input, but needed for the deadlines. */
+  quietHours: SchoolConfig["quietHours"];
+}
+
+/**
+ * @param onlyShiftIds  When given, only these shifts get a wave. The tick
+ *   passes the shifts that are due, so a shift whose interval has not passed
+ *   does not get a wave too early. runMatchingNow passes nothing: every open
+ *   shift.
+ */
 export async function loadMatchingInput(
   db: Firestore,
   schoolId: string,
   now: string,
-): Promise<MatchingInput | null> {
+  onlyShiftIds?: readonly string[],
+): Promise<LoadedRun | null> {
   const school = await readDoc("school", docRef(db, "school", schoolId));
   const config = await readDoc("schoolConfig", docRef(db, "schoolConfig", schoolId));
   if (school === null || config === null) {
@@ -41,7 +54,9 @@ export async function loadMatchingInput(
     "shift",
     collection(db, "shift").where("schoolId", "==", schoolId).where("status", "in", ["pending", "offering"]),
   );
-  const shifts = open.filter((s) => isOpenForMatching(s.data, now));
+  const shifts = open.filter(
+    (s) => isOpenForMatching(s.data, now) && (onlyShiftIds === undefined || onlyShiftIds.includes(s.id)),
+  );
   if (shifts.length === 0) {
     return null;
   }
@@ -122,16 +137,19 @@ export async function loadMatchingInput(
   });
 
   return {
-    now,
-    timeZone: school.data.timeZone,
-    config: {
-      version: config.data.version,
-      weights: config.data.weights,
-      filters: config.data.filters,
-      waves: config.data.waves,
+    input: {
+      now,
+      timeZone: school.data.timeZone,
+      config: {
+        version: config.data.version,
+        weights: config.data.weights,
+        filters: config.data.filters,
+        waves: config.data.waves,
+      },
+      shifts: toFill,
+      candidates,
     },
-    shifts: toFill,
-    candidates,
+    quietHours: config.data.quietHours,
   };
 }
 

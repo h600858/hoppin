@@ -8,6 +8,7 @@ import type {
 } from "../generated/types";
 import { type MatchingInput, type MatchingResult, offerReasons } from "../matching";
 import { decisionId, offerId, runId } from "./ids";
+import { firstDispatchAt, type QuietHours } from "./quiet_hours";
 import type { ShiftChange } from "./transitions";
 
 // Turns the result of match() into the documents runMatching writes. Pure, so
@@ -18,8 +19,7 @@ import type { ShiftChange } from "./transitions";
 // Per shift in the run:
 //   - one decision (rule 8), also when nobody was selected
 //   - one queued offer per selected substitute
-//   - pending -> offering, with the deadline, if it is the first wave and
-//     there is at least one offer
+//   - pending -> offering, with the deadline, on the first wave
 
 export interface RunContext {
   /** SHA-256 of canonicalInput(input), hex. */
@@ -27,6 +27,8 @@ export interface RunContext {
   /** Who started the run, for the shift event. */
   actor: "system" | "admin";
   actorId: string | null;
+  /** The school's quiet hours. The deadline counts from the first moment messages may go out. */
+  quietHours: QuietHours;
 }
 
 export interface ShiftPlan {
@@ -60,10 +62,12 @@ export function planMatchingWrites(
     const shift = toFill.shift;
 
     // The deadline is set by the first wave and kept by later ones. Every
-    // offer on the shift expires with it. Quiet hours move the first dispatch
-    // in step 7; until then the deadline counts from the run.
+    // offer on the shift expires with it. It counts from the first moment a
+    // message may go out: a run at 21:32 gets its deadline from 06:30
+    // (decisions/0012).
+    const firstDispatch = firstDispatchAt(now, shiftResult.urgency, context.quietHours, input.timeZone);
     const deadlineAt =
-      shift.deadlineAt ?? addMinutes(now, input.config.waves[shiftResult.urgency].deadlineMinutes);
+      shift.deadlineAt ?? addMinutes(firstDispatch, input.config.waves[shiftResult.urgency].deadlineMinutes);
 
     const decision: Decision = {
       tenantId: shift.tenantId,
@@ -105,8 +109,10 @@ export function planMatchingWrites(
         return { id: offerId(shiftResult.shiftId, c.substituteId), data: offer };
       });
 
+    // Also with no offers: the shift then waits for the next wave, or
+    // escalates at the deadline, instead of staying pending (decisions/0012).
     const transition: ShiftChange | null =
-      shift.status === "pending" && offers.length > 0
+      shift.status === "pending"
         ? {
             to: "offering",
             actor: context.actor,

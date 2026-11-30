@@ -75,7 +75,8 @@ Samlinger (decisions/0006): tenants, schools, schoolConfigs, staff, substitutes,
 substituteStats, timetable, absences, shifts, offers, assignments, availability,
 decisions, escalations, callResults, adminTasks. Hendelser i `shifts/{id}/events`.
 Faste dokument-ID-er og roller som custom claims: decisions/0009. Innlogging med
-telefon og kode, kobling til registeret med `linkAccount`: decisions/0011.
+telefon og kode, kobling til registeret med `linkAccount`: decisions/0011. Tikket hvert
+minutt, stilletid og tidsspoling: decisions/0012.
 
 Et oppdrag er det én vikar blir spurt om: én person som er borte, én dato og én rolle,
 med en liste over timer (`lessons`) som innhold (decisions/0010). Fravær blir oppdrag
@@ -189,6 +190,8 @@ npm run test:emulator           # samme, mot en emulator du har startet selv
 npm run typecheck; npm run lint
 npm run gen:types               # etter endring i shared/schema, commit src/generated
 npm run seed                    # Bjørkelia skole til emulatoren (-- --reset tømmer først)
+npm run clock -- +9h            # tidsspoling i emulatoren (-- reset stiller tilbake, decisions/0012)
+npm run tick                    # ett tikk: bølger, bekreftelser og eskaleringer
 ```
 
 Emulator UI: http://127.0.0.1:4000. CI: `.github/workflows/ci.yml` (Flutter 3.29.3,

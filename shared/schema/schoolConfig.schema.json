@@ -102,10 +102,14 @@
       "description": "No messages between start and end, local time. The window may pass midnight.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["start", "end"],
+      "required": ["start", "end", "allowCritical"],
       "properties": {
         "start": { "$ref": "common.schema.json#/$defs/LocalTime" },
-        "end": { "$ref": "common.schema.json#/$defs/LocalTime" }
+        "end": { "$ref": "common.schema.json#/$defs/LocalTime" },
+        "allowCritical": {
+          "description": "True lets critical shifts be sent during quiet hours. False by default: quiet hours always hold.",
+          "type": "boolean"
+        }
       }
     },
     "undoWindowSeconds": { "type": "integer", "minimum": 0, "maximum": 600 },
@@ -126,7 +130,7 @@
       "title": "WaveRule",
       "type": "object",
       "additionalProperties": false,
-      "required": ["minMinutesBeforeStart", "waveSize", "intervalMinutes", "deadlineMinutes"],
+      "required": ["minMinutesBeforeStart", "waveSize", "intervalMinutes", "deadlineMinutes", "batchWindowSeconds"],
       "properties": {
         "minMinutesBeforeStart": {
           "description": "This rule applies when at least this many minutes remain until start.",
@@ -145,6 +149,12 @@
           "description": "Minutes from first dispatch until escalation.",
           "type": "integer",
           "minimum": 1
+        },
+        "batchWindowSeconds": {
+          "description": "How long a new shift waits before its first wave, so absences reported at the same time are matched together (plan 5.2 step 3). 0 means at the next tick.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
         }
       }
     }

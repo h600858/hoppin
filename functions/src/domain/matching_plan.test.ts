@@ -5,7 +5,9 @@ import { candidate, input, NOW, shift, substitute, toFill } from "../testing/mat
 import { initialChannel, planMatchingWrites } from "./matching_plan";
 
 const HASH = "a".repeat(64);
-const CONTEXT = { inputHash: HASH, actor: "admin", actorId: "staff-rektor" } as const;
+/** No quiet hours, so the deadline counts from NOW. */
+const NO_QUIET = { start: "00:00", end: "00:00", allowCritical: false };
+const CONTEXT = { inputHash: HASH, actor: "admin", actorId: "staff-rektor", quietHours: NO_QUIET } as const;
 
 function planFor(overrides: Parameters<typeof input>[0] = {}) {
   const matchingInput = input(overrides);
@@ -35,6 +37,16 @@ describe("planMatchingWrites", () => {
     expect(plan.shifts[0]!.offers.every((o) => o.data.expiresAt === deadline)).toBe(true);
   });
 
+  it("counts the deadline from the end of quiet hours", () => {
+    // NOW is 06:00 local, inside 21:00 to 06:30. Normal: 30 minutes from 06:30.
+    const matchingInput = input({ shifts: [toFill("s1", { shift: shift({ status: "pending" }) })] });
+    const plan = planMatchingWrites(matchingInput, match(matchingInput), {
+      ...CONTEXT,
+      quietHours: { start: "21:00", end: "06:30", allowCritical: false },
+    });
+    expect(plan.shifts[0]!.transition!.set).toEqual({ deadlineAt: "2026-11-19T06:00:00.000Z" });
+  });
+
   it("keeps the existing deadline in a later wave and does not change status", () => {
     const deadlineAt = "2026-11-19T05:20:00.000Z";
     const plan = planFor({ shifts: [toFill("s1", { wave: 2, shift: shift({ status: "offering", deadlineAt }) })] });
@@ -43,13 +55,13 @@ describe("planMatchingWrites", () => {
     expect(plan.shifts[0]!.offers[0]!.data).toMatchObject({ wave: 2, expiresAt: deadlineAt });
   });
 
-  it("logs the decision but keeps the shift pending when nobody qualifies", () => {
+  it("logs the decision and starts the deadline also when nobody qualifies", () => {
     const plan = planFor({
       shifts: [toFill("s1", { shift: shift({ status: "pending" }) })],
       candidates: [candidate("sub-a", { substitute: substitute({ status: "left" }) })],
     });
     expect(plan.shifts[0]!.offers).toEqual([]);
-    expect(plan.shifts[0]!.transition).toBeNull();
+    expect(plan.shifts[0]!.transition).toMatchObject({ to: "offering", set: { deadlineAt: "2026-11-19T05:30:00.000Z" } });
     expect(plan.shifts[0]!.decision.data.candidates[0]).toMatchObject({ substituteId: "sub-a", excludedBy: "inactive" });
   });
 

@@ -118,6 +118,7 @@ export interface AllSchemas {
   Availability?: Availability;
   CallResult?: CallResult;
   Decision?: Decision;
+  DevClock?: DevClock;
   Escalation?: Escalation;
   Offer?: Offer;
   School?: School;
@@ -385,6 +386,16 @@ export interface ScoreComponents {
   proximity: number;
 }
 /**
+ * Time travel in the emulator (decisions/0012). Collection: devClock, one document: offset. Functions add offsetMs to the real time. Only read in demo- projects; the real project never looks at it. Written by npm run clock.
+ */
+export interface DevClock {
+  /**
+   * Milliseconds added to the real time. 0 means no travel.
+   */
+  offsetMs: number;
+  updatedAt: Instant;
+}
+/**
  * A shift handed to a person after the deadline (plan 7.7). Collection: escalations.
  */
 export interface Escalation {
@@ -558,6 +569,10 @@ export interface WaveRule {
    * Minutes from first dispatch until escalation.
    */
   deadlineMinutes: number;
+  /**
+   * How long a new shift waits before its first wave, so absences reported at the same time are matched together (plan 5.2 step 3). 0 means at the next tick.
+   */
+  batchWindowSeconds: number;
 }
 /**
  * No messages between start and end, local time. The window may pass midnight.
@@ -565,6 +580,10 @@ export interface WaveRule {
 export interface QuietHours {
   start: LocalTime;
   end: LocalTime;
+  /**
+   * True lets critical shifts be sent during quiet hours. False by default: quiet hours always hold.
+   */
+  allowCritical: boolean;
 }
 /**
  * One shift to fill (oppdrag): what one substitute is asked to cover for one absent person on one date in one role. The content is a list of lessons, and startsAt and endsAt span from the first to the last (decisions/0010). Collection: shifts.

@@ -11,6 +11,7 @@ import type {
   ClaimShiftRequest,
   ClaimShiftResponse,
   Decision,
+  DevClock,
   DeclineOfferRequest,
   DeclineOfferResponse,
   Escalation,
@@ -53,6 +54,7 @@ export interface SchemaTypes {
   escalation: Escalation;
   callResult: CallResult;
   adminTask: AdminTask;
+  devClock: DevClock;
 }
 
 export type SchemaName = keyof SchemaTypes;

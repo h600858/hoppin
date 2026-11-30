@@ -35,6 +35,7 @@ const models: SchemaName[] = [
   "escalation",
   "callResult",
   "adminTask",
+  "devClock",
 ];
 
 function errorsOf(result: ValidationResult<unknown>): string[] {

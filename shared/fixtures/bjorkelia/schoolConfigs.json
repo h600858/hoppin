@@ -35,30 +35,35 @@
           "minMinutesBeforeStart": 960,
           "waveSize": 3,
           "intervalMinutes": 20,
-          "deadlineMinutes": 60
+          "deadlineMinutes": 60,
+          "batchWindowSeconds": 90
         },
         "normal": {
           "minMinutesBeforeStart": 120,
           "waveSize": 3,
           "intervalMinutes": 10,
-          "deadlineMinutes": 30
+          "deadlineMinutes": 30,
+          "batchWindowSeconds": 90
         },
         "urgent": {
           "minMinutesBeforeStart": 45,
           "waveSize": 6,
           "intervalMinutes": 5,
-          "deadlineMinutes": 15
+          "deadlineMinutes": 15,
+          "batchWindowSeconds": 30
         },
         "critical": {
           "minMinutesBeforeStart": 0,
           "waveSize": null,
           "intervalMinutes": null,
-          "deadlineMinutes": 10
+          "deadlineMinutes": 10,
+          "batchWindowSeconds": 0
         }
       },
       "quietHours": {
         "start": "21:00",
-        "end": "06:30"
+        "end": "06:30",
+        "allowCritical": false
       },
       "undoWindowSeconds": 60,
       "smsFallbackDelaySeconds": 120,

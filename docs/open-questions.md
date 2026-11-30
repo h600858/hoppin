@@ -65,6 +65,12 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     steder gir en oppgave til admin (`ambiguous_login`). Hvor vanlig er det, og skal
     én person kunne bytte mellom roller i appen? Spør rektor.
 
+17. **Kritiske oppdrag i stilletiden.** Stilletiden gjelder nå også kritiske oppdrag
+    (første utsending 06:30 selv om timen starter 06:45). Skolen kan slå på
+    `quietHours.allowCritical`. Hva vil skolen ha, og bør det gjelde push men ikke SMS?
+18. **Batchvindu.** 90 sekunder for rolig og normal, 30 for haster og 0 for kritisk er
+    gjetninger. Hvor ofte melder flere seg syke samtidig om morgenen?
+
 ## Drift
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud

@@ -1080,6 +1080,27 @@ export const schemas = [
   },
   {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.innhopp.no/devClock.schema.json",
+    "title": "DevClock",
+    "description": "Time travel in the emulator (decisions/0012). Collection: devClock, one document: offset. Functions add offsetMs to the real time. Only read in demo- projects; the real project never looks at it. Written by npm run clock.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "offsetMs",
+      "updatedAt"
+    ],
+    "properties": {
+      "offsetMs": {
+        "description": "Milliseconds added to the real time. 0 means no travel.",
+        "type": "integer"
+      },
+      "updatedAt": {
+        "$ref": "common.schema.json#/$defs/Instant"
+      }
+    }
+  },
+  {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/escalation.schema.json",
     "title": "Escalation",
     "description": "A shift handed to a person after the deadline (plan 7.7). Collection: escalations.",
@@ -1541,7 +1562,8 @@ export const schemas = [
         "additionalProperties": false,
         "required": [
           "start",
-          "end"
+          "end",
+          "allowCritical"
         ],
         "properties": {
           "start": {
@@ -1549,6 +1571,10 @@ export const schemas = [
           },
           "end": {
             "$ref": "common.schema.json#/$defs/LocalTime"
+          },
+          "allowCritical": {
+            "description": "True lets critical shifts be sent during quiet hours. False by default: quiet hours always hold.",
+            "type": "boolean"
           }
         }
       },
@@ -1578,7 +1604,8 @@ export const schemas = [
           "minMinutesBeforeStart",
           "waveSize",
           "intervalMinutes",
-          "deadlineMinutes"
+          "deadlineMinutes",
+          "batchWindowSeconds"
         ],
         "properties": {
           "minMinutesBeforeStart": {
@@ -1614,6 +1641,12 @@ export const schemas = [
             "description": "Minutes from first dispatch until escalation.",
             "type": "integer",
             "minimum": 1
+          },
+          "batchWindowSeconds": {
+            "description": "How long a new shift waits before its first wave, so absences reported at the same time are matched together (plan 5.2 step 3). 0 means at the next tick.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
           }
         }
       }

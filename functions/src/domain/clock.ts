@@ -14,3 +14,10 @@ export const systemClock: Clock = {
 export function fixedClock(instant: Date): Clock {
   return { now: () => new Date(instant.getTime()) };
 }
+/**
+ * A clock that runs offsetMs ahead of (or behind) another clock. Used for
+ * time travel in the emulator (data/dev_clock.ts, decisions/0012).
+ */
+export function offsetClock(base: Clock, offsetMs: number): Clock {
+  return { now: () => new Date(base.now().getTime() + offsetMs) };
+}

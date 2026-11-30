@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-11-30 (steg 6)
+Sist oppdatert: 2026-11-30 (steg 7)
 
 ## Gjort
 
@@ -101,8 +101,7 @@ alle emulatortester grønne.
 - **5.6 Tester:** fravær til oppdrag til matching og tilbake på Bjørkelia, kjørt mot
   minnedatabasen (43 av 43 grønne). Regler for `adminTasks`.
 
-**Steg 6: Innlogging og roller** er skrevet (decisions/0011), men venter på to
-funksjoner Eirik skriver inn (se neste steg).
+**Steg 6: Innlogging og roller** er ferdig (decisions/0011).
 
 - **6.1 Kobling:** `claimsFor`, `decideLink` og `claimsUpdates` som rene funksjoner i
   `src/domain/claims.ts`. Callablen `linkAccount` tar nummeret fra tokenet, kobler
@@ -119,18 +118,45 @@ funksjoner Eirik skriver inn (se neste steg).
   for skolen. Det utelates og logges.
 - **6.5 CI:** emulatorjobben starter også Auth-emulatoren.
 
+**Steg 7: Tid og bølger** er skrevet (decisions/0012), men venter på to funksjoner
+Eirik skriver inn (se neste steg).
+
+- **7.0 Skjema:** hver bølgeregel har `batchWindowSeconds`, og `quietHours` har
+  `allowCritical`. Ny samling `devClock` (bare emulatoren).
+- **7.1 Tidsspoling:** `loadClock` legger forskyvningen i `devClock/offset` til ekte
+  tid i `demo-`prosjekter. `npm run clock`.
+- **7.2 Stilletid:** `isQuietTime`, `maySendAt` og `firstDispatchAt` i
+  `src/domain/quiet_hours.ts`. Fristen regnes fra første utsending.
+- **7.3 Tikket:** `planTick` i `src/domain/tick_plan.ts` bestemmer første bølge,
+  neste bølge, bekreftelse og eskalering. `runMatching` tar en liste over oppdrag.
+  Første bølge setter alltid oppdraget til `offering`.
+- **7.4 Kjøring:** `tick` hvert minutt (Cloud Scheduler), `npm run tick` i emulatoren,
+  eskalering til `escalated`, og `nightly` som rydder `callResults`.
+- **7.5 Tester:** en hel morgen på Bjørkelia med batchvindu, stilletid, bølge 2, ja,
+  bekreftelse og eskalering, kjørt mot minnedatabasen (57 av 57 grønne).
+
 ## Neste steg
 
-1. Kjør `flutter pub add` (se gjennomgangen) for flutter_bloc, go_router, bloc_test og
-   mocktail.
-2. Eirik skriver inn `claimsFor` (functions) og metodene i `AuthCubit` (ui). Til da er
-   enhetstestene for innlogging røde.
-3. Kjør alle tester: `npm test`, `npm run test:emulator:ci`, `dart format`, `flutter
-   analyze` og `flutter test` i hver pakke.
-4. **Steg 7:** bølgetikken, batchvinduet, stilletid, Cloud Tasks for `confirmClaim` og
-   tidsspoling i emulatoren.
+1. Eirik skriver inn `isQuietTime` og `planTick`. Til da er testene for stilletid og
+   tikket røde.
+2. Kjør alle tester: `npm test`, `npm run test:emulator:ci`, og `dart test` i
+   `packages/domain` (skolekonfigurasjonen er endret).
+3. **Steg 8:** utsending (push med handlingsknapper, SMS via Sveve med hviteliste,
+   dyplenke) og eskalering med varsel og rangert liste.
 
 ## Prøv selv i emulatoren
+
+**En morgen med tidsspoling (steg 7):**
+
+1. `npm run emulators` og `npm run seed` som under.
+2. Lag et fravær for Anne (se steg 5 under) med `reportedAt` en kveld.
+3. `npm run clock -- 2026-11-18T21:30` for å stille klokka til kvelden før, og
+   `npm run tick`. Oppdraget venter på batchvinduet.
+4. `npm run clock -- +2m` og `npm run tick`: første bølge kjøres, fristen er 07:00.
+5. `npm run clock -- 2026-11-19T06:35` og `npm run tick`: bølge 2.
+6. `npm run clock -- 2026-11-19T07:00` og `npm run tick`: oppdraget eskaleres.
+7. `npm run clock -- reset` for å stille klokka tilbake.
+
 
 **Innlogging (steg 6):**
 
@@ -157,8 +183,10 @@ funksjoner Eirik skriver inn (se neste steg).
 
 ## Kjente problemer
 
-- **Dart-koden og emulatortestene for steg 6 er ikke kjørt** i miljøet de ble skrevet
-  i (ingen Dart, ingen emulator). Kjør alt før commit.
+- **Emulatortestene og Dart-endringene for steg 7 er ikke kjørt** i miljøet de ble
+  skrevet i. Kjør alt før commit.
+- Bekreftelse og bølger skjer med tikket, altså opptil ett minutt etter tiden.
+- Eskalering setter bare status. Varsel og rangert liste kommer i steg 8.
 - Firestore-reglene kan ikke sjekke innholdet i lister. En vikar kan lagre ugyldige
   verdier i `preferences`. Matchingen tåler det nå (vikaren utelates og logges), men
   endring av preferanser bør gå via en callable når appen får den skjermen (steg 9).

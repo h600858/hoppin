@@ -254,6 +254,7 @@ class WaveRule {
     required this.waveSize,
     required this.intervalMinutes,
     required this.deadlineMinutes,
+    required this.batchWindowSeconds,
   });
 
   static WaveRule _read(FieldReader r) => WaveRule(
@@ -261,6 +262,7 @@ class WaveRule {
     waveSize: r.integerOrNull('waveSize', min: 1),
     intervalMinutes: r.integerOrNull('intervalMinutes', min: 1),
     deadlineMinutes: r.integer('deadlineMinutes', min: 1),
+    batchWindowSeconds: r.integer('batchWindowSeconds', min: 0, max: 600),
   );
 
   /// The rule applies when at least this many minutes remain until start.
@@ -275,26 +277,42 @@ class WaveRule {
   /// Minutes from first dispatch until escalation.
   final int deadlineMinutes;
 
+  /// How long a new shift waits before its first wave, so absences reported
+  /// at the same time are matched together. 0 means at the next tick.
+  final int batchWindowSeconds;
+
   Map<String, Object?> toMap() => {
     'minMinutesBeforeStart': minMinutesBeforeStart,
     'waveSize': waveSize,
     'intervalMinutes': intervalMinutes,
     'deadlineMinutes': deadlineMinutes,
+    'batchWindowSeconds': batchWindowSeconds,
   };
 }
 
 /// No messages between [start] and [end], local time. May pass midnight.
 class QuietHours {
-  const QuietHours({required this.start, required this.end});
+  const QuietHours({
+    required this.start,
+    required this.end,
+    required this.allowCritical,
+  });
 
-  static QuietHours _read(FieldReader r) =>
-      QuietHours(start: r.localTime('start'), end: r.localTime('end'));
+  static QuietHours _read(FieldReader r) => QuietHours(
+    start: r.localTime('start'),
+    end: r.localTime('end'),
+    allowCritical: r.boolean('allowCritical'),
+  );
 
   final LocalTime start;
   final LocalTime end;
 
+  /// True lets critical shifts be sent during quiet hours. False by default.
+  final bool allowCritical;
+
   Map<String, Object?> toMap() => {
     'start': start.toString(),
     'end': end.toString(),
+    'allowCritical': allowCritical,
   };
 }

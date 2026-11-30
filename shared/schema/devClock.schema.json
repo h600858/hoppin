@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.innhopp.no/devClock.schema.json",
+  "title": "DevClock",
+  "description": "Time travel in the emulator (decisions/0012). Collection: devClock, one document: offset. Functions add offsetMs to the real time. Only read in demo- projects; the real project never looks at it. Written by npm run clock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["offsetMs", "updatedAt"],
+  "properties": {
+    "offsetMs": {
+      "description": "Milliseconds added to the real time. 0 means no travel.",
+      "type": "integer"
+    },
+    "updatedAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  }
+}

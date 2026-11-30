@@ -18,7 +18,9 @@
     "emulators": "npm run build && firebase emulators:start --project demo-innhopp",
     "gen:types": "node scripts/gen-types.mjs",
     "check:generated": "npm run gen:types && git diff --exit-code -- src/generated",
-    "seed": "npm run build && node ../scripts/seed/seed.mjs"
+    "seed": "npm run build && node ../scripts/seed/seed.mjs",
+    "clock": "npm run build && node ../scripts/clock/clock.mjs",
+    "tick": "npm run build && node ../scripts/tick/tick.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",

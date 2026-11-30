@@ -23,8 +23,8 @@ import { transitionShift } from "./transition";
 // at the same time compete for the same decision document. The transaction
 // lets exactly one of them write it.
 //
-// In step 4 the run is started by an admin with runMatchingNow. The wave tick
-// in step 7 will call the same function with actor "system".
+// Started by an admin with runMatchingNow (every open shift), or by the tick
+// with actor "system" and the shifts that are due (services/tick.ts).
 
 export interface RunMatchingDeps {
   db: Firestore;
@@ -35,17 +35,19 @@ export async function runMatching(
   deps: RunMatchingDeps,
   schoolId: string,
   actor: Pick<RunContext, "actor" | "actorId">,
+  onlyShiftIds?: readonly string[],
 ): Promise<RunMatchingNowResponse> {
   const { db } = deps;
   const now = deps.clock.now().toISOString();
 
-  const input = await loadMatchingInput(db, schoolId, now);
-  if (input === null) {
+  const loaded = await loadMatchingInput(db, schoolId, now, onlyShiftIds);
+  if (loaded === null) {
     return { runId: null, shifts: [] };
   }
+  const { input, quietHours } = loaded;
   const result = match(input);
   const inputHash = sha256(canonicalInput(input));
-  const plan = planMatchingWrites(input, result, { inputHash, ...actor });
+  const plan = planMatchingWrites(input, result, { inputHash, ...actor, quietHours });
 
   const written = await db.runTransaction(async (tx) => {
     // Reads first: the shifts and the decision documents this run wants to create.

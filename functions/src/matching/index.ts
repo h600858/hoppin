@@ -5,6 +5,7 @@
 export { MatchingConfigError } from "./config";
 export { canonicalInput, match } from "./match";
 export { EXCLUSION_TEXTS, offerReasons, schoolReason } from "./reasons";
+export { urgencyOf } from "./urgency";
 export {
   ALGORITHM_VERSION,
   type BusyPeriod,
