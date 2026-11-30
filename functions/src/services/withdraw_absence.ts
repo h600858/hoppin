@@ -87,6 +87,8 @@ export async function withdrawAbsence(
           status: "open",
           absenceId,
           shiftId,
+          staffId: null,
+          substituteId: null,
           createdAt: now,
           resolvedAt: null,
           resolvedBy: null,

@@ -16,9 +16,12 @@ import { readFixture } from "./fixtures";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080";
 process.env.FIRESTORE_EMULATOR_HOST = HOST;
+const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "127.0.0.1:9099";
+process.env.FIREBASE_AUTH_EMULATOR_HOST = AUTH_HOST;
 
 export interface TestDb {
   projectId: string;
+  app: App;
   db: Firestore;
   /** Empties the database. Call in beforeEach. */
   clear(): Promise<void>;
@@ -32,6 +35,7 @@ export function testDb(name: string): TestDb {
   const db = getFirestore(app);
   return {
     projectId,
+    app,
     db,
     clear: () => clearEmulator(projectId),
     close: () => deleteApp(app),
@@ -43,6 +47,15 @@ export async function clearEmulator(projectId: string): Promise<void> {
   const response = await fetch(url, { method: "DELETE" });
   if (!response.ok) {
     throw new Error(`Could not clear the emulator (${response.status}). Is it running on ${HOST}?`);
+  }
+}
+
+/** Deletes every user in the Auth emulator for the project. */
+export async function clearAuthEmulator(projectId: string): Promise<void> {
+  const url = `http://${AUTH_HOST}/emulator/v1/projects/${projectId}/accounts`;
+  const response = await fetch(url, { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error(`Could not clear the Auth emulator (${response.status}). Is it running on ${AUTH_HOST}?`);
   }
 }
 

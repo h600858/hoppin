@@ -14,6 +14,8 @@ import type {
   DeclineOfferRequest,
   DeclineOfferResponse,
   Escalation,
+  LinkAccountRequest,
+  LinkAccountResponse,
   Offer,
   RunMatchingNowRequest,
   RunMatchingNowResponse,
@@ -67,6 +69,8 @@ export interface CallableTypes {
   WithdrawAbsenceResponse: WithdrawAbsenceResponse;
   RunMatchingNowRequest: RunMatchingNowRequest;
   RunMatchingNowResponse: RunMatchingNowResponse;
+  LinkAccountRequest: LinkAccountRequest;
+  LinkAccountResponse: LinkAccountResponse;
 }
 
 export type CallableDefinition = keyof CallableTypes;

@@ -7,6 +7,8 @@
       "status": "open",
       "absenceId": "abs-003",
       "shiftId": null,
+      "staffId": null,
+      "substituteId": null,
       "createdAt": "2026-11-18T19:12:00.000Z",
       "resolvedAt": null,
       "resolvedBy": null
@@ -18,9 +20,24 @@
       "status": "done",
       "absenceId": "abs-001",
       "shiftId": "abs-001_2026-11-19_laerer",
+      "staffId": null,
+      "substituteId": null,
       "createdAt": "2026-11-18T19:12:00.000Z",
       "resolvedAt": "2026-11-19T07:00:00.000Z",
       "resolvedBy": "staff-rektor"
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "ambiguous_login",
+      "status": "open",
+      "absenceId": null,
+      "shiftId": null,
+      "staffId": "staff-ass-1",
+      "substituteId": "sub-kari",
+      "createdAt": "2026-11-18T19:12:00.000Z",
+      "resolvedAt": null,
+      "resolvedBy": null
     }
   ],
   "invalid": [
@@ -33,6 +50,8 @@
         "status": "open",
         "absenceId": "abs-003",
         "shiftId": null,
+        "staffId": null,
+        "substituteId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null
@@ -47,6 +66,8 @@
         "status": "pending",
         "absenceId": "abs-003",
         "shiftId": null,
+        "staffId": null,
+        "substituteId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null
@@ -61,10 +82,27 @@
         "status": "open",
         "absenceId": "abs-003",
         "shiftId": null,
+        "staffId": null,
+        "substituteId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null,
         "note": "Anne er syk i tre uker"
+      }
+    },
+    {
+      "why": "staffId is required, null when not about a staff member",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "kind": "long_absence",
+        "status": "open",
+        "absenceId": "abs-003",
+        "shiftId": null,
+        "substituteId": null,
+        "createdAt": "2026-11-18T19:12:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null
       }
     }
   ]

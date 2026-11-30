@@ -13,6 +13,8 @@ class AdminTask {
     required this.status,
     required this.absenceId,
     required this.shiftId,
+    required this.staffId,
+    required this.substituteId,
     required this.createdAt,
     required this.resolvedAt,
     required this.resolvedBy,
@@ -28,6 +30,8 @@ class AdminTask {
       status: r.enumValue('status', AdminTaskStatus.values),
       absenceId: r.documentIdOrNull('absenceId'),
       shiftId: r.documentIdOrNull('shiftId'),
+      staffId: r.documentIdOrNull('staffId'),
+      substituteId: r.documentIdOrNull('substituteId'),
       createdAt: r.instant('createdAt'),
       resolvedAt: r.instantOrNull('resolvedAt'),
       resolvedBy: r.documentIdOrNull('resolvedBy'),
@@ -40,6 +44,8 @@ class AdminTask {
   final AdminTaskStatus status;
   final String? absenceId;
   final String? shiftId;
+  final String? staffId;
+  final String? substituteId;
   final DateTime createdAt;
   final DateTime? resolvedAt;
 
@@ -53,6 +59,8 @@ class AdminTask {
     'status': status.value,
     'absenceId': absenceId,
     'shiftId': shiftId,
+    'staffId': staffId,
+    'substituteId': substituteId,
     'createdAt': createdAt,
     'resolvedAt': resolvedAt,
     'resolvedBy': resolvedBy,

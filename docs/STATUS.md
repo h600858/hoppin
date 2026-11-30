@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-11-30 (steg 5)
+Sist oppdatert: 2026-11-30 (steg 6)
 
 ## Gjort
 
@@ -78,8 +78,7 @@ alle emulatortester grønne.
 - **4.7 CI:** jobben `emulator` kjører alle emulatortester. `firestore.indexes.json`
   har indeksene spørringene trenger.
 
-**Steg 5: Fra fravær til oppdrag** er skrevet (decisions/0010), men venter på tre
-funksjoner Eirik skriver inn (se neste steg).
+**Steg 5: Fra fravær til oppdrag** er ferdig (decisions/0010).
 
 - **5.0 Bygd for endring:** decisions/0010 med sju prinsipper, og en seksjon i
   CLAUDE.md. Oppskrift for skjemaendringer.
@@ -102,14 +101,47 @@ funksjoner Eirik skriver inn (se neste steg).
 - **5.6 Tester:** fravær til oppdrag til matching og tilbake på Bjørkelia, kjørt mot
   minnedatabasen (43 av 43 grønne). Regler for `adminTasks`.
 
+**Steg 6: Innlogging og roller** er skrevet (decisions/0011), men venter på to
+funksjoner Eirik skriver inn (se neste steg).
+
+- **6.1 Kobling:** `claimsFor`, `decideLink` og `claimsUpdates` som rene funksjoner i
+  `src/domain/claims.ts`. Callablen `linkAccount` tar nummeret fra tokenet, kobler
+  personen og setter claims. Triggerne `onStaffWritten` og `onSubstituteWritten`
+  holder claims oppdatert og logger ut den som mister tilgangen. Nummer som finnes
+  flere steder gir en oppgave til admin (`ambiguous_login`).
+- **6.3 Flutter:** `AuthClaims`, `Session`, `AuthService` og `normalizePhoneNumber` i
+  `packages/domain`. `FirebaseAuthService` i `packages/data` (telefon på mobil og web,
+  `linkAccount`, nytt token). `AuthCubit`, innloggingsskjermene, en midlertidig
+  innlogget-side og temaet fra designsystemet i `packages/ui`. go_router i begge appene:
+  vikar til `/vikar`, ansatt til `/ansatt`, admin-web bare for administratorer.
+  `FakeAuthService` i `package:ui/testing.dart` for tester.
+- **6.4 Hardere matching:** et ugyldig vikardokument stopper ikke lenger matchingen
+  for skolen. Det utelates og logges.
+- **6.5 CI:** emulatorjobben starter også Auth-emulatoren.
+
 ## Neste steg
 
-1. Eirik skriver inn `byLessonDuration`, `planShiftsForAbsence` og `decideWithdraw`
-   (koden står i gjennomgangen). Til da er 64 enhetstester røde og lint feiler.
-2. Kjør `dart test` i `packages/domain` og `npm run test:emulator:ci` i `functions`.
-3. **Steg 6:** innlogging med telefon, custom claims og koblingen til ansatt eller vikar.
+1. Kjør `flutter pub add` (se gjennomgangen) for flutter_bloc, go_router, bloc_test og
+   mocktail.
+2. Eirik skriver inn `claimsFor` (functions) og metodene i `AuthCubit` (ui). Til da er
+   enhetstestene for innlogging røde.
+3. Kjør alle tester: `npm test`, `npm run test:emulator:ci`, `dart format`, `flutter
+   analyze` og `flutter test` i hver pakke.
+4. **Steg 7:** bølgetikken, batchvinduet, stilletid, Cloud Tasks for `confirmClaim` og
+   tidsspoling i emulatoren.
 
 ## Prøv selv i emulatoren
+
+**Innlogging (steg 6):**
+
+1. `cd functions; npm run emulators` og i et nytt vindu `npm run seed`.
+2. Start mobilappen eller admin-web mot emulatorene og logg inn med et av
+   Bjørkelia-numrene: Kari (vikar) `00000101`, Anne (lærer i 5A) `00000007`, rektor
+   `00000001`. Norske numre trenger ikke +47.
+3. Koden står under Authentication i Emulator UI (http://127.0.0.1:4000/auth) og i
+   loggen til emulatoren.
+
+**Fra fravær til oppdrag (steg 5):**
 
 1. `cd functions; npm run emulators` og i et nytt vindu `npm run seed`.
 2. I Emulator UI (http://127.0.0.1:4000), Firestore: lag et dokument i `absences`
@@ -119,17 +151,24 @@ funksjoner Eirik skriver inn (se neste steg).
    `status: "active"`, `reportedAt` (Timestamp) og `reportedBy: "staff-5a"`.
 3. Triggeren lager oppdraget. Det ligger i `shifts` med seks timer i `lessons` og
    `status: "pending"`, og hendelsen ligger i `shifts/{id}/events`.
-4. `runMatchingNow` krever innlogging som admin, som kommer i steg 6. Til da viser
-   emulatortesten «feeds matching» i `src/services/absence.emulator.test.ts` resten.
+4. Logg inn som rektor i admin-web. `runMatchingNow` får knapp i admin-web i steg 11.
+   Til da viser emulatortesten «feeds matching» i
+   `src/services/absence.emulator.test.ts` resten.
 
 ## Kjente problemer
 
-- **Emulatortestene for steg 5 og Dart-endringene er ikke kjørt** i miljøet de ble
-  skrevet i. Kjør `npm run test:emulator:ci` og `dart test` før commit.
+- **Dart-koden og emulatortestene for steg 6 er ikke kjørt** i miljøet de ble skrevet
+  i (ingen Dart, ingen emulator). Kjør alt før commit.
 - Firestore-reglene kan ikke sjekke innholdet i lister. En vikar kan lagre ugyldige
-  verdier i `preferences.weekdays`, og da feiler lesingen av vikaren i matchingen.
-  Løses før appen tar i bruk preferanser (steg 6): endring via callable, eller
-  matching som hopper over én ugyldig vikar.
+  verdier i `preferences`. Matchingen tåler det nå (vikaren utelates og logges), men
+  endring av preferanser bør gå via en callable når appen får den skjermen (steg 9).
+- Figtree er ikke lagt inn ennå (google_fonts er ikke godkjent). Appene bruker
+  plattformens skrift til fonten ligger som asset.
+- På Android kan Firebase lese SMS-koden selv. Appen ber likevel om koden, så alle
+  plattformer går samme vei.
+- En innlogging uten claims (for eksempel avbrutt kobling) må logge inn på nytt.
+- Den midlertidige innlogget-siden viser rolle, ikke navn. Navnet kommer med profilen i
+  steg 9.
 - Tidskollisjon gjelder hele oppdraget, også fritimer mellom timene.
 - Grensen på 14 dager for langtidsfravær er en konstant (`MAX_ABSENCE_DAYS`). Flyttes
   til `schoolConfigs` hvis skolene vil ha ulike grenser.

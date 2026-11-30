@@ -84,7 +84,7 @@ export const schemas = [
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/adminTask.schema.json",
     "title": "AdminTask",
-    "description": "Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId or shiftId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.",
+    "description": "Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId, shiftId, staffId or substituteId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -94,6 +94,8 @@ export const schemas = [
       "status",
       "absenceId",
       "shiftId",
+      "staffId",
+      "substituteId",
       "createdAt",
       "resolvedAt",
       "resolvedBy"
@@ -106,11 +108,12 @@ export const schemas = [
         "$ref": "common.schema.json#/$defs/DocumentId"
       },
       "kind": {
-        "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it.",
+        "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked.",
         "type": "string",
         "enum": [
           "long_absence",
-          "withdrawn_with_assignment"
+          "withdrawn_with_assignment",
+          "ambiguous_login"
         ]
       },
       "status": {
@@ -131,6 +134,26 @@ export const schemas = [
         ]
       },
       "shiftId": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "staffId": {
+        "anyOf": [
+          {
+            "$ref": "common.schema.json#/$defs/DocumentId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "substituteId": {
         "anyOf": [
           {
             "$ref": "common.schema.json#/$defs/DocumentId"
@@ -605,6 +628,67 @@ export const schemas = [
             }
           }
         }
+      },
+      "LinkAccountRequest": {
+        "title": "LinkAccountRequest",
+        "description": "Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "LinkAccountResponse": {
+        "title": "LinkAccountResponse",
+        "description": "After ok, the app must refresh the ID token to get the new claims.",
+        "oneOf": [
+          {
+            "title": "LinkAccountLinked",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ok",
+              "role",
+              "admin"
+            ],
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "staff",
+                  "substitute"
+                ]
+              },
+              "admin": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "title": "LinkAccountRejected",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ok",
+              "reason"
+            ],
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "reason": {
+                "description": "ikke_registrert: the number is not in the register. ingen_tilgang: registered, but no longer active. flere_roller: the number belongs to more than one person or role, the school must sort it out.",
+                "type": "string",
+                "enum": [
+                  "ikke_registrert",
+                  "ingen_tilgang",
+                  "flere_roller"
+                ]
+              }
+            }
+          }
+        ]
       }
     }
   },

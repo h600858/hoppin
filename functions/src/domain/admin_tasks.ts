@@ -48,6 +48,23 @@ const SUGGESTIONS: Readonly<Record<AdminTaskKind, readonly SuggestedAction[]>> =
       description: "Vikaren får beskjed om at oppdraget er avlyst.",
     },
   ],
+  ambiguous_login: [
+    {
+      action: "link_staff",
+      title: "Logg inn som ansatt",
+      description: "Personen får tilgang som ansatt. Vikarprofilen brukes ikke til innlogging.",
+    },
+    {
+      action: "link_substitute",
+      title: "Logg inn som vikar",
+      description: "Personen får tilgang som vikar. Ansattprofilen brukes ikke til innlogging.",
+    },
+    {
+      action: "fix_register",
+      title: "Rett opp registeret",
+      description: "Nummeret står feil på en av profilene. Rett nummeret, så kan personen logge inn.",
+    },
+  ],
 };
 
 export function suggestedActions(kind: AdminTaskKind): readonly SuggestedAction[] {

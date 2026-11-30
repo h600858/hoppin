@@ -1,20 +1,52 @@
-import 'package:domain/domain.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:admin_web/main.dart';
-
-class _FakeHelloService implements HelloService {
-  @override
-  Future<HelloResult> hello({String? name}) async => HelloResult(
-    message: 'Hei, $name!',
-    region: 'europe-north1',
-    serverTime: DateTime.utc(2026, 11, 17),
-  );
-}
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ui/testing.dart';
+import 'package:ui/ui.dart';
 
 void main() {
-  testWidgets('app starts and greets the backend', (tester) async {
-    await tester.pumpWidget(AdminApp(helloService: _FakeHelloService()));
+  group('adminRedirect', () {
+    test(
+      'lets admins in, and sends everyone else who is logged in to /ingen-tilgang',
+      () {
+        expect(
+          adminRedirect(SignedIn(staffSession(admin: true)), '/logg-inn'),
+          '/',
+        );
+        expect(adminRedirect(SignedIn(staffSession()), '/'), '/ingen-tilgang');
+        expect(
+          adminRedirect(SignedIn(substituteSession()), '/'),
+          '/ingen-tilgang',
+        );
+      },
+    );
+
+    test('sends everyone who is not logged in to the login', () {
+      expect(adminRedirect(const SignedOut(), '/'), '/logg-inn');
+      expect(adminRedirect(const SignedOut(), '/logg-inn'), isNull);
+    });
+  });
+
+  testWidgets('starts on the login when nobody is logged in', (tester) async {
+    await tester.pumpWidget(AdminApp(authService: FakeAuthService()));
     await tester.pumpAndSettle();
-    expect(find.text('Hei, Innhopp admin!'), findsOneWidget);
+    expect(find.text('Logg inn med telefonnummeret ditt'), findsOneWidget);
+  });
+
+  testWidgets('lets the principal in', (tester) async {
+    await tester.pumpWidget(
+      AdminApp(
+        authService: FakeAuthService(session: staffSession(admin: true)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Du er logget inn som administrator.'), findsOneWidget);
+  });
+
+  testWidgets('stops a teacher who is not admin', (tester) async {
+    await tester.pumpWidget(
+      AdminApp(authService: FakeAuthService(session: staffSession())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Du har ikke tilgang til admin'), findsOneWidget);
   });
 }

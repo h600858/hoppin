@@ -74,7 +74,8 @@ Skjemaene og motoren kommer til å endre seg når skolene tar systemet i bruk. D
 Samlinger (decisions/0006): tenants, schools, schoolConfigs, staff, substitutes,
 substituteStats, timetable, absences, shifts, offers, assignments, availability,
 decisions, escalations, callResults, adminTasks. Hendelser i `shifts/{id}/events`.
-Faste dokument-ID-er og roller som custom claims: decisions/0009.
+Faste dokument-ID-er og roller som custom claims: decisions/0009. Innlogging med
+telefon og kode, kobling til registeret med `linkAccount`: decisions/0011.
 
 Et oppdrag er det én vikar blir spurt om: én person som er borte, én dato og én rolle,
 med en liste over timer (`lessons`) som innhold (decisions/0010). Fravær blir oppdrag
@@ -127,6 +128,7 @@ undoClaim({offerId}) -> {ok: boolean}
 declineOffer({offerId, reason: "kan_ikke" | "utilgjengelig_hele_dagen"}) -> {ok: true}
 withdrawAbsence({absenceId}) -> {ok: true}
 runMatchingNow({schoolId}) -> {runId, shifts: [{shiftId, wave, offers, written}]}   (admin)
+linkAccount({}) -> {ok: true, role, admin} | {ok: false, reason: "ikke_registrert" | "ingen_tilgang" | "flere_roller"}
 ```
 
 ## Konvensjoner

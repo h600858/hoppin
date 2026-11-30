@@ -176,7 +176,8 @@ enum ShiftEventActor implements WireEnum {
 /// What kind of decision an admin task asks for (adminTask.schema.json).
 enum AdminTaskKind implements WireEnum {
   longAbsence('long_absence'),
-  withdrawnWithAssignment('withdrawn_with_assignment');
+  withdrawnWithAssignment('withdrawn_with_assignment'),
+  ambiguousLogin('ambiguous_login');
 
   const AdminTaskKind(this.value);
 

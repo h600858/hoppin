@@ -250,5 +250,65 @@
         }
       }
     ]
+  },
+  "LinkAccountRequest": {
+    "valid": [
+      {}
+    ],
+    "invalid": [
+      {
+        "why": "the app never sends the phone number",
+        "doc": {
+          "phone": "+4700000101"
+        }
+      }
+    ]
+  },
+  "LinkAccountResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "role": "substitute",
+        "admin": false
+      },
+      {
+        "ok": true,
+        "role": "staff",
+        "admin": true
+      },
+      {
+        "ok": false,
+        "reason": "ikke_registrert"
+      },
+      {
+        "ok": false,
+        "reason": "flere_roller"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "a linked answer says which role",
+        "doc": {
+          "ok": true,
+          "admin": false
+        }
+      },
+      {
+        "why": "unknown reason",
+        "doc": {
+          "ok": false,
+          "reason": "sperret"
+        }
+      },
+      {
+        "why": "no names or details in the answer",
+        "doc": {
+          "ok": true,
+          "role": "staff",
+          "admin": false,
+          "name": "Anne"
+        }
+      }
+    ]
   }
 }

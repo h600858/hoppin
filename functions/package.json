@@ -14,7 +14,7 @@
     "test": "vitest run --project unit",
     "test:watch": "vitest --project unit",
     "test:emulator": "vitest run --project emulator",
-    "test:emulator:ci": "firebase emulators:exec --only firestore --project demo-innhopp-test \"npm run test:emulator\"",
+    "test:emulator:ci": "firebase emulators:exec --only firestore,auth --project demo-innhopp-test \"npm run test:emulator\"",
     "emulators": "npm run build && firebase emulators:start --project demo-innhopp",
     "gen:types": "node scripts/gen-types.mjs",
     "check:generated": "npm run gen:types && git diff --exit-code -- src/generated",

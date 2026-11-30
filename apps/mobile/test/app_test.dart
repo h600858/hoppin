@@ -1,20 +1,63 @@
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/main.dart';
-
-class _FakeHelloService implements HelloService {
-  @override
-  Future<HelloResult> hello({String? name}) async => HelloResult(
-    message: 'Hei, $name!',
-    region: 'europe-north1',
-    serverTime: DateTime.utc(2026, 11, 17),
-  );
-}
+import 'package:ui/testing.dart';
+import 'package:ui/ui.dart';
 
 void main() {
-  testWidgets('app starts and greets the backend', (tester) async {
-    await tester.pumpWidget(MobileApp(helloService: _FakeHelloService()));
+  group('mobileRedirect', () {
+    test('sends substitutes to /vikar and staff to /ansatt', () {
+      expect(
+        mobileRedirect(SignedIn(substituteSession()), '/logg-inn'),
+        '/vikar',
+      );
+      expect(mobileRedirect(SignedIn(staffSession()), '/logg-inn'), '/ansatt');
+      expect(
+        mobileRedirect(SignedIn(staffSession(admin: true)), '/vikar'),
+        '/ansatt',
+      );
+    });
+
+    test('sends everyone else to the login, and stays when already there', () {
+      expect(mobileRedirect(const SignedOut(), '/vikar'), '/logg-inn');
+      expect(
+        mobileRedirect(const NotLinked(LinkRefusal.notRegistered), '/ansatt'),
+        '/logg-inn',
+      );
+      expect(mobileRedirect(const SignedOut(), '/logg-inn'), isNull);
+      expect(mobileRedirect(SignedIn(substituteSession()), '/vikar'), isNull);
+    });
+  });
+
+  testWidgets('starts on the login when nobody is logged in', (tester) async {
+    await tester.pumpWidget(MobileApp(authService: FakeAuthService()));
     await tester.pumpAndSettle();
-    expect(find.text('Hei, Innhopp mobil!'), findsOneWidget);
+    expect(find.text('Logg inn med telefonnummeret ditt'), findsOneWidget);
+  });
+
+  testWidgets('goes straight to the start page for a linked substitute', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MobileApp(authService: FakeAuthService(session: substituteSession())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Du er logget inn som vikar.'), findsOneWidget);
+  });
+
+  testWidgets('logs in a substitute from start to finish', (tester) async {
+    await tester.pumpWidget(MobileApp(authService: FakeAuthService()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '00000101');
+    await tester.tap(find.text('Send kode'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.tap(find.text('Logg inn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Du er logget inn som vikar.'), findsOneWidget);
+
+    await tester.tap(find.text('Logg ut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Logg inn med telefonnummeret ditt'), findsOneWidget);
   });
 }

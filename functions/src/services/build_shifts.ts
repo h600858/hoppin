@@ -92,6 +92,8 @@ export async function buildShiftsForAbsence(deps: BuildShiftsDeps, absenceId: st
           status: "open",
           absenceId,
           shiftId: null,
+          staffId: null,
+          substituteId: null,
           createdAt: now,
           resolvedAt: null,
           resolvedBy: null,

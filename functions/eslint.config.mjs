@@ -20,6 +20,11 @@ export default defineConfig(
       },
     },
   },
+  // Genererte typer (npm run gen:types): et skjema uten felt blir et tomt interface
+  {
+    files: ["src/generated/**/*.ts"],
+    rules: { "@typescript-eslint/no-empty-object-type": "off" },
+  },
   // JS-filer (f.eks. denne konfigen) er ikke med i tsconfig: ingen typesjekkede regler
   {
     files: ["**/*.{js,mjs,cjs}"],

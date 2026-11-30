@@ -1,7 +1,8 @@
 import type { Firestore } from "firebase-admin/firestore";
+import { logger } from "firebase-functions/logger";
 import { isoToTimestamp } from "../data/codec";
 import { collection, docRef } from "../data/collections";
-import { type Doc, readDoc, readDocs, readQuery } from "../data/docs";
+import { type Doc, readDoc, readDocs, readQuery, readQueryTolerant } from "../data/docs";
 import type { Shift } from "../generated/types";
 import type { BusyPeriod, Candidate, MatchingInput, ShiftToFill } from "../matching";
 import type { SchemaTypes } from "../schema/validate";
@@ -17,7 +18,8 @@ import type { SchemaTypes } from "../schema/validate";
 // Which candidates: substitutes at the school, or the whole tenant when the
 //                   school shares its pool (decisions/0008 leaves this to us).
 //                   Inactive ones are included on purpose: the engine excludes
-//                   them and the decision shows why.
+//                   them and the decision shows why. A substitute document
+//                   that breaks the schema is left out and logged.
 
 /** Firestore allows at most 30 values in an "in" filter. */
 const IN_LIMIT = 30;
@@ -62,7 +64,13 @@ export async function loadMatchingInput(
   const poolQuery = school.data.sharesSubstitutePool
     ? collection(db, "substitute").where("tenantId", "==", tenantId)
     : collection(db, "substitute").where("schoolIds", "array-contains", schoolId);
-  const substitutes = await readQuery("substitute", poolQuery);
+  // One broken substitute document must not stop the morning for a whole
+  // school. It is left out of the pool and logged, so it can be fixed.
+  const pool = await readQueryTolerant("substitute", poolQuery);
+  for (const error of pool.invalid) {
+    logger.warn("Substitute left out of matching: invalid document", { path: error.path, errors: error.errors });
+  }
+  const substitutes = pool.docs;
   const stats = await readDocs(
     db,
     "substituteStats",

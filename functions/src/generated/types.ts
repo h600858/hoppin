@@ -10,6 +10,10 @@ export type ClaimShiftResponse = ClaimShiftAccepted | ClaimShiftRejected;
  */
 export type Instant = string;
 /**
+ * After ok, the app must refresh the ID token to get the new claims.
+ */
+export type LinkAccountResponse = LinkAccountLinked | LinkAccountRejected;
+/**
  * Calendar date without time, YYYY-MM-DD.
  */
 export type LocalDate = string;
@@ -91,6 +95,8 @@ export interface AllSchemas {
   WithdrawAbsenceResponse?: WithdrawAbsenceResponse;
   RunMatchingNowRequest?: RunMatchingNowRequest;
   RunMatchingNowResponse?: RunMatchingNowResponse;
+  LinkAccountRequest?: LinkAccountRequest;
+  LinkAccountResponse?: LinkAccountResponse;
   DocumentId?: DocumentId;
   Instant?: Instant;
   LocalDate?: LocalDate;
@@ -180,6 +186,22 @@ export interface MatchingRunShift {
    */
   written: boolean;
 }
+/**
+ * Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).
+ */
+export interface LinkAccountRequest {}
+export interface LinkAccountLinked {
+  ok: true;
+  role: "staff" | "substitute";
+  admin: boolean;
+}
+export interface LinkAccountRejected {
+  ok: false;
+  /**
+   * ikke_registrert: the number is not in the register. ingen_tilgang: registered, but no longer active. flere_roller: the number belongs to more than one person or role, the school must sort it out.
+   */
+  reason: "ikke_registrert" | "ingen_tilgang" | "flere_roller";
+}
 export interface StaffClaims {
   tenantId: DocumentId;
   /**
@@ -228,18 +250,20 @@ export interface Absence {
   reportedBy: DocumentId;
 }
 /**
- * Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId or shiftId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.
+ * Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId, shiftId, staffId or substituteId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.
  */
 export interface AdminTask {
   tenantId: DocumentId;
   schoolId: DocumentId;
   /**
-   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it.
+   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked.
    */
-  kind: "long_absence" | "withdrawn_with_assignment";
+  kind: "long_absence" | "withdrawn_with_assignment" | "ambiguous_login";
   status: "open" | "done";
   absenceId: DocumentId | null;
   shiftId: DocumentId | null;
+  staffId: DocumentId | null;
+  substituteId: DocumentId | null;
   createdAt: Instant;
   resolvedAt: Instant | null;
   /**

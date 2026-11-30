@@ -57,8 +57,8 @@ jobs:
 
   emulator:
     # Regeltestene og transaksjonstestene (claimShift, runMatching ...) mot
-    # Firestore-emulatoren. Hver testfil har sitt eget demo-prosjekt.
-    name: Emulatortester (regler og transaksjoner)
+    # Firestore- og Auth-emulatoren. Hver testfil har sitt eget demo-prosjekt.
+    name: Emulatortester (regler, transaksjoner og innlogging)
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -1,3 +1,7 @@
+export 'src/auth/auth_claims.dart';
+export 'src/auth/auth_service.dart';
+export 'src/auth/phone_number.dart';
+export 'src/auth/session.dart';
 export 'src/doc.dart';
 export 'src/enums.dart';
 export 'src/hello.dart';

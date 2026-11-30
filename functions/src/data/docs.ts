@@ -6,7 +6,7 @@ import type {
   Transaction,
 } from "firebase-admin/firestore";
 import type { SchemaName, SchemaTypes } from "../schema/validate";
-import { decode, encode } from "./codec";
+import { decode, encode, InvalidDocumentError } from "./codec";
 
 // Typed reads and writes. Everything that touches Firestore in functions goes
 // through these, so every document passes the codec (and the schema) on the
@@ -63,6 +63,33 @@ export async function readQuery<K extends SchemaName>(
 ): Promise<Doc<SchemaTypes[K]>[]> {
   const snap = tx ? await tx.get(query) : await query.get();
   return snap.docs.map((d) => ({ id: d.id, data: decode(name, d.ref.path, d.data()) }));
+}
+
+/**
+ * Like readQuery, but a document that breaks the schema is left out instead
+ * of failing the whole read. Its path is returned in invalid, so the caller
+ * can log it. For reads where one bad document must not stop everything, like
+ * the candidate pool in matching. Everywhere else, use readQuery and fail.
+ */
+export async function readQueryTolerant<K extends SchemaName>(
+  name: K,
+  query: Query,
+  tx?: Transaction,
+): Promise<{ docs: Doc<SchemaTypes[K]>[]; invalid: InvalidDocumentError[] }> {
+  const snap = tx ? await tx.get(query) : await query.get();
+  const docs: Doc<SchemaTypes[K]>[] = [];
+  const invalid: InvalidDocumentError[] = [];
+  for (const d of snap.docs) {
+    try {
+      docs.push({ id: d.id, data: decode(name, d.ref.path, d.data()) });
+    } catch (error) {
+      if (!(error instanceof InvalidDocumentError)) {
+        throw error;
+      }
+      invalid.push(error);
+    }
+  }
+  return { docs, invalid };
 }
 
 /** Writes the whole document. Every write is a full, validated document. */

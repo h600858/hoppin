@@ -138,6 +138,44 @@
           }
         }
       }
+    },
+    "LinkAccountRequest": {
+      "title": "LinkAccountRequest",
+      "description": "Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "LinkAccountResponse": {
+      "title": "LinkAccountResponse",
+      "description": "After ok, the app must refresh the ID token to get the new claims.",
+      "oneOf": [
+        {
+          "title": "LinkAccountLinked",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "role", "admin"],
+          "properties": {
+            "ok": { "const": true },
+            "role": { "type": "string", "enum": ["staff", "substitute"] },
+            "admin": { "type": "boolean" }
+          }
+        },
+        {
+          "title": "LinkAccountRejected",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "reason"],
+          "properties": {
+            "ok": { "const": false },
+            "reason": {
+              "description": "ikke_registrert: the number is not in the register. ingen_tilgang: registered, but no longer active. flere_roller: the number belongs to more than one person or role, the school must sort it out.",
+              "type": "string",
+              "enum": ["ikke_registrert", "ingen_tilgang", "flere_roller"]
+            }
+          }
+        }
+      ]
     }
   }
 }

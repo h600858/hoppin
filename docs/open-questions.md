@@ -23,7 +23,8 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
    andres oppdrag? Påvirker personvern og Firestore-reglene. *Foreløpig (decisions/0009):*
    det strengeste. Vikaren ser bare egne sendte tilbud, oppdrag med sendt tilbud eller
    tildeling, og egne data.
-5. **Innlogging i admin-web.** Telefonnummer som i mobilappen, eller e-post?
+5. ~~**Innlogging i admin-web.**~~ Besvart 2026-11-30: telefon og kode som i
+   mobilappen, se decisions/0011. E-post kan legges til senere.
 6. **Svarsiden fra SMS-lenken.** Bør trolig være lett HTML fra Hosting eller en
    function, ikke Flutter Web, fordi Flutter Web er tungt å laste på mobildata tidlig
    om morgenen.
@@ -58,6 +59,11 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
 15. **Dele et oppdrag.** Et oppdrag er hele dagen for én person. Hvor ofte deler
     skolen en dag på to vikarer, eller dekker noen timer internt? Avgjør hvor tidlig
     admin-web må kunne dele oppdrag og fjerne timer.
+
+16. **Flere roller per person.** En assistent kan også ta vikartimer, og en vikar kan
+    jobbe i to kommuner. Nå får én innlogging én rolle, og et nummer som finnes flere
+    steder gir en oppgave til admin (`ambiguous_login`). Hvor vanlig er det, og skal
+    én person kunne bytte mellom roller i appen? Spør rektor.
 
 ## Drift
 

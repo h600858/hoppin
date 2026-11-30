@@ -109,6 +109,19 @@ describe("runMatching on Bjørkelia", () => {
     }
   });
 
+  it("leaves out a broken substitute document instead of stopping the run", async () => {
+    // As if a client had written an invalid weekday in Kari's preferences.
+    const kari = (await readDoc("substitute", docRef(db, "substitute", "sub-kari")))!.data;
+    // Raw set, past the codec, which would refuse it.
+    await docRef(db, "substitute", "sub-kari").set({ ...kari, preferences: { ...kari.preferences, weekdays: [9] } });
+
+    const response = await runMatching(deps, "bjorkelia", admin);
+    expect(response.shifts.every((s) => s.written)).toBe(true);
+    const decision = await readDoc("decision", docRef(db, "decision", "s-5a_1"));
+    expect(decision!.data.candidates).toHaveLength(24);
+    expect(decision!.data.candidates.some((c) => c.substituteId === "sub-kari")).toBe(false);
+  });
+
   it("skips shifts that have passed their deadline and returns no run when nothing is open", async () => {
     for (const id of Object.keys(SHIFTS)) {
       await put(db, "shift", id, shift({ status: "offering", deadlineAt: "2026-11-19T04:00:00.000Z", ...SHIFTS[id] }));

@@ -61,6 +61,13 @@ export function decideWithdraw(facts: WithdrawFacts): WithdrawDecision {
     return { kind: "refuse" };
   }
 
+  // Only the person who is away, or an admin at the school, may withdraw.
+  const isOwner = absence.staffId !== null && absence.staffId === caller.staffId;
+  const isAdmin = caller.admin && caller.schoolIds.includes(absence.schoolId);
+  if (!isOwner && !isAdmin) {
+    return { kind: "refuse" };
+  }
+
   if(absence.status === "withdrawn"){
     return { kind: "already_withdrawn" };
   }
