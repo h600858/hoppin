@@ -60,4 +60,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Logg inn med telefonnummeret ditt'), findsOneWidget);
   });
+
+  group('push (step 9)', () {
+    testWidgets('starts for a substitute, and a tap marks the offer opened', (
+      tester,
+    ) async {
+      final push = FakePushService();
+      final actions = FakeSubstituteActions();
+      await tester.pumpWidget(
+        MobileApp(
+          authService: FakeAuthService(session: substituteSession()),
+          substituteActions: actions,
+          pushFor: (_) => push,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(push.started, isTrue);
+
+      push.open('offer-1');
+      await tester.pumpAndSettle();
+      expect(actions.calls, ['markOpened offer-1']);
+    });
+
+    testWidgets('does not start for staff', (tester) async {
+      final push = FakePushService();
+      await tester.pumpWidget(
+        MobileApp(
+          authService: FakeAuthService(session: staffSession()),
+          pushFor: (_) => push,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(push.started, isFalse);
+    });
+
+    testWidgets('stops when she logs out', (tester) async {
+      final push = FakePushService();
+      await tester.pumpWidget(
+        MobileApp(
+          authService: FakeAuthService(session: substituteSession()),
+          pushFor: (_) => push,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Logg ut'));
+      await tester.pumpAndSettle();
+      expect(push.started, isFalse);
+    });
+  });
 }

@@ -3,6 +3,17 @@ import addFormats from "ajv-formats";
 import { schemas } from "../generated/schemas";
 import type {
   Absence,
+  MarkOfferOpenedRequest,
+  MarkOfferOpenedResponse,
+  UpdatePreferencesRequest,
+  UpdatePreferencesResponse,
+  SetUnavailableRequest,
+  SetUnavailableResponse,
+  RemoveUnavailableRequest,
+  RemoveUnavailableResponse,
+  MyDataRequest,
+  MyDataResponse,
+  MyDataShift,
   AdminTask,
   AssignManuallyRequest,
   AssignManuallyResponse,
@@ -95,6 +106,17 @@ export interface CallableTypes {
   SendNewWaveResponse: SendNewWaveResponse;
   ResolveEscalationRequest: ResolveEscalationRequest;
   ResolveEscalationResponse: ResolveEscalationResponse;
+  MarkOfferOpenedRequest: MarkOfferOpenedRequest;
+  MarkOfferOpenedResponse: MarkOfferOpenedResponse;
+  UpdatePreferencesRequest: UpdatePreferencesRequest;
+  UpdatePreferencesResponse: UpdatePreferencesResponse;
+  SetUnavailableRequest: SetUnavailableRequest;
+  SetUnavailableResponse: SetUnavailableResponse;
+  RemoveUnavailableRequest: RemoveUnavailableRequest;
+  RemoveUnavailableResponse: RemoveUnavailableResponse;
+  MyDataRequest: MyDataRequest;
+  MyDataResponse: MyDataResponse;
+  MyDataShift: MyDataShift;
 }
 
 export type CallableDefinition = keyof CallableTypes;

@@ -366,5 +366,950 @@
   "ResolveEscalationResponse": {
     "valid": [{ "resolved": true }, { "resolved": false }],
     "invalid": [{ "why": "resolved is a boolean", "doc": { "resolved": "yes" } }]
+  },
+  "MarkOfferOpenedRequest": {
+    "valid": [
+      {
+        "offerId": "abs-001_2026-11-19_laerer_sub-kari"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "the offer is required",
+        "doc": {}
+      }
+    ]
+  },
+  "MarkOfferOpenedResponse": {
+    "valid": [
+      {
+        "ok": true
+      }
+    ],
+    "invalid": [
+      {
+        "why": "never quietly false",
+        "doc": {
+          "ok": false
+        }
+      }
+    ]
+  },
+  "UpdatePreferencesRequest": {
+    "valid": [
+      {
+        "preferences": {
+          "weekdays": [
+            1,
+            2,
+            4
+          ],
+          "earliestStart": "08:00",
+          "latestEnd": "15:30",
+          "maxDaysPerWeek": 3,
+          "preferredGrades": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "notificationChannel": "push"
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "why": "only the preferences, never the qualifications",
+        "doc": {
+          "preferences": {
+            "weekdays": [
+              1,
+              2,
+              4
+            ],
+            "earliestStart": "08:00",
+            "latestEnd": "15:30",
+            "maxDaysPerWeek": 3,
+            "preferredGrades": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "notificationChannel": "push"
+          },
+          "qualifications": {
+            "teacherEducation": true,
+            "certificates": [],
+            "teachingSubjects": [
+              {
+                "subject": "matematikk",
+                "grades": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "level": 3
+              },
+              {
+                "subject": "norsk",
+                "grades": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "level": 2
+              }
+            ],
+            "policeCertificate": {
+              "issuedOn": "2024-06-14",
+              "expiresOn": "2029-06-14"
+            }
+          }
+        }
+      },
+      {
+        "why": "at most five days a week",
+        "doc": {
+          "preferences": {
+            "weekdays": [
+              1,
+              2,
+              4
+            ],
+            "earliestStart": "08:00",
+            "latestEnd": "15:30",
+            "maxDaysPerWeek": 6,
+            "preferredGrades": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "notificationChannel": "push"
+          }
+        }
+      },
+      {
+        "why": "weekdays are 1 to 7",
+        "doc": {
+          "preferences": {
+            "weekdays": [
+              0,
+              1
+            ],
+            "earliestStart": "08:00",
+            "latestEnd": "15:30",
+            "maxDaysPerWeek": 3,
+            "preferredGrades": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "notificationChannel": "push"
+          }
+        }
+      }
+    ]
+  },
+  "UpdatePreferencesResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "refusal": null
+      },
+      {
+        "ok": false,
+        "refusal": "earliest_after_latest"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "unknown refusal",
+        "doc": {
+          "ok": false,
+          "refusal": "too_late"
+        }
+      }
+    ]
+  },
+  "SetUnavailableRequest": {
+    "valid": [
+      {
+        "startsAt": "2026-11-19T23:00:00.000Z",
+        "endsAt": "2026-11-20T23:00:00.000Z"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "no reason is ever stored",
+        "doc": {
+          "startsAt": "2026-11-19T23:00:00.000Z",
+          "endsAt": "2026-11-20T23:00:00.000Z",
+          "reason": "syk"
+        }
+      },
+      {
+        "why": "times are instants",
+        "doc": {
+          "startsAt": "2026-11-20",
+          "endsAt": "2026-11-21"
+        }
+      }
+    ]
+  },
+  "SetUnavailableResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "refusal": null,
+        "availabilityId": "sub-kari_1795216800000_1795303200000",
+        "declinedOfferIds": [
+          "abs-001_2026-11-20_laerer_sub-kari"
+        ],
+        "conflictingShiftIds": []
+      },
+      {
+        "ok": false,
+        "refusal": "too_long",
+        "availabilityId": null,
+        "declinedOfferIds": [],
+        "conflictingShiftIds": []
+      }
+    ],
+    "invalid": [
+      {
+        "why": "the lists are always there",
+        "doc": {
+          "ok": true,
+          "refusal": null,
+          "availabilityId": "a1"
+        }
+      }
+    ]
+  },
+  "RemoveUnavailableRequest": {
+    "valid": [
+      {
+        "availabilityId": "sub-kari_2026-11-20_day"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "the ID is required",
+        "doc": {}
+      }
+    ]
+  },
+  "RemoveUnavailableResponse": {
+    "valid": [
+      {
+        "removed": true
+      },
+      {
+        "removed": false
+      }
+    ],
+    "invalid": [
+      {
+        "why": "removed is a boolean",
+        "doc": {
+          "removed": "yes"
+        }
+      }
+    ]
+  },
+  "MyDataRequest": {
+    "valid": [
+      {}
+    ],
+    "invalid": [
+      {
+        "why": "she can only see her own data",
+        "doc": {
+          "substituteId": "sub-per"
+        }
+      }
+    ]
+  },
+  "MyDataResponse": {
+    "valid": [
+      {
+        "profile": {
+          "tenantId": "bergen",
+          "schoolIds": [
+            "bjorkelia"
+          ],
+          "name": "Kari Nes",
+          "phone": "+4798765432",
+          "email": "kari@example.no",
+          "authUid": "uid-kari",
+          "status": "active",
+          "roles": [
+            "laerer",
+            "sfo"
+          ],
+          "qualifications": {
+            "teacherEducation": true,
+            "certificates": [],
+            "teachingSubjects": [
+              {
+                "subject": "matematikk",
+                "grades": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "level": 3
+              },
+              {
+                "subject": "norsk",
+                "grades": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "level": 2
+              }
+            ],
+            "policeCertificate": {
+              "issuedOn": "2024-06-14",
+              "expiresOn": "2029-06-14"
+            }
+          },
+          "preferences": {
+            "weekdays": [
+              1,
+              2,
+              4
+            ],
+            "earliestStart": "08:00",
+            "latestEnd": "15:30",
+            "maxDaysPerWeek": 3,
+            "preferredGrades": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "notificationChannel": "push"
+          },
+          "classBlocks": []
+        },
+        "stats": {
+          "tenantId": "bergen",
+          "substituteId": "sub-kari",
+          "computedAt": "2026-11-19T01:00:00.000Z",
+          "offersTotal": 40,
+          "offersAccepted": 28,
+          "offeredByWeekday": [
+            10,
+            9,
+            6,
+            8,
+            7,
+            0,
+            0
+          ],
+          "acceptedByWeekday": [
+            9,
+            8,
+            3,
+            6,
+            2,
+            0,
+            0
+          ],
+          "assignmentsTotal": 31,
+          "assignmentsLast30Days": 4,
+          "attendanceRate": 0.97,
+          "lateCancellationRate": 0.03,
+          "schoolRating": 4.6,
+          "classVisits": [
+            {
+              "schoolId": "bjorkelia",
+              "className": "5B",
+              "dates": [
+                "2026-09-03",
+                "2026-10-14",
+                "2026-11-05"
+              ]
+            }
+          ],
+          "lastOfferedAt": "2026-11-18T06:40:00.000Z"
+        },
+        "offers": [
+          {
+            "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+            "shift": {
+              "shiftId": "abs-001_2026-11-19_laerer",
+              "schoolName": "Bjørkelia skole",
+              "role": "laerer",
+              "startsAt": "2026-11-19T07:30:00.000Z",
+              "endsAt": "2026-11-19T13:00:00.000Z",
+              "classNames": [
+                "5A"
+              ],
+              "subjects": [
+                "norsk",
+                "matematikk"
+              ]
+            },
+            "wave": 1,
+            "status": "accepted",
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "respondedAt": "2026-11-19T05:31:00.000Z",
+            "reasons": [
+              "Du har hatt 5A tolv ganger i høst."
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "assignmentId": "abs-001_2026-11-19_laerer_sub-kari",
+            "shift": {
+              "shiftId": "abs-001_2026-11-19_laerer",
+              "schoolName": "Bjørkelia skole",
+              "role": "laerer",
+              "startsAt": "2026-11-19T07:30:00.000Z",
+              "endsAt": "2026-11-19T13:00:00.000Z",
+              "classNames": [
+                "5A"
+              ],
+              "subjects": [
+                "norsk",
+                "matematikk"
+              ]
+            },
+            "source": "offer",
+            "confirmedAt": "2026-11-19T05:32:00.000Z",
+            "cancelledAt": null,
+            "attended": null
+          }
+        ],
+        "availability": [
+          {
+            "availabilityId": "sub-kari_2026-11-20_day",
+            "kind": "unavailable",
+            "startsAt": "2026-11-19T23:00:00.000Z",
+            "endsAt": "2026-11-20T23:00:00.000Z",
+            "source": "substitute"
+          }
+        ],
+        "messages": [
+          {
+            "kind": "offer",
+            "channel": "sms",
+            "status": "delivered",
+            "title": null,
+            "body": "Vikar tor 19.11 kl 08:30-14:00, 5A norsk/matte, Bjørkelia skole. Svar: innhopp.no/s/K7m2pQx4",
+            "createdAt": "2026-11-19T05:30:00.000Z",
+            "deliveredAt": "2026-11-19T05:30:04.000Z"
+          }
+        ],
+        "notAsked": [
+          {
+            "shift": {
+              "shiftId": "abs-002_2026-11-17_laerer",
+              "schoolName": "Bjørkelia skole",
+              "role": "laerer",
+              "startsAt": "2026-11-17T07:30:00.000Z",
+              "endsAt": "2026-11-17T11:00:00.000Z",
+              "classNames": [
+                "5A"
+              ],
+              "subjects": [
+                "norsk",
+                "matematikk"
+              ]
+            },
+            "why": "Er opptatt i tidsrommet"
+          }
+        ]
+      },
+      {
+        "profile": {
+          "tenantId": "bergen",
+          "schoolIds": [
+            "bjorkelia"
+          ],
+          "name": "Kari Nes",
+          "phone": "+4798765432",
+          "email": "kari@example.no",
+          "authUid": "uid-kari",
+          "status": "active",
+          "roles": [
+            "laerer",
+            "sfo"
+          ],
+          "qualifications": {
+            "teacherEducation": true,
+            "certificates": [],
+            "teachingSubjects": [
+              {
+                "subject": "matematikk",
+                "grades": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "level": 3
+              },
+              {
+                "subject": "norsk",
+                "grades": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "level": 2
+              }
+            ],
+            "policeCertificate": {
+              "issuedOn": "2024-06-14",
+              "expiresOn": "2029-06-14"
+            }
+          },
+          "preferences": {
+            "weekdays": [
+              1,
+              2,
+              4
+            ],
+            "earliestStart": "08:00",
+            "latestEnd": "15:30",
+            "maxDaysPerWeek": 3,
+            "preferredGrades": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "notificationChannel": "push"
+          },
+          "classBlocks": []
+        },
+        "stats": null,
+        "offers": [],
+        "assignments": [],
+        "availability": [],
+        "messages": [],
+        "notAsked": []
+      }
+    ],
+    "invalid": [
+      {
+        "why": "a shift never says who is away",
+        "doc": {
+          "profile": {
+            "tenantId": "bergen",
+            "schoolIds": [
+              "bjorkelia"
+            ],
+            "name": "Kari Nes",
+            "phone": "+4798765432",
+            "email": "kari@example.no",
+            "authUid": "uid-kari",
+            "status": "active",
+            "roles": [
+              "laerer",
+              "sfo"
+            ],
+            "qualifications": {
+              "teacherEducation": true,
+              "certificates": [],
+              "teachingSubjects": [
+                {
+                  "subject": "matematikk",
+                  "grades": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "level": 3
+                },
+                {
+                  "subject": "norsk",
+                  "grades": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "level": 2
+                }
+              ],
+              "policeCertificate": {
+                "issuedOn": "2024-06-14",
+                "expiresOn": "2029-06-14"
+              }
+            },
+            "preferences": {
+              "weekdays": [
+                1,
+                2,
+                4
+              ],
+              "earliestStart": "08:00",
+              "latestEnd": "15:30",
+              "maxDaysPerWeek": 3,
+              "preferredGrades": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "notificationChannel": "push"
+            },
+            "classBlocks": []
+          },
+          "stats": {
+            "tenantId": "bergen",
+            "substituteId": "sub-kari",
+            "computedAt": "2026-11-19T01:00:00.000Z",
+            "offersTotal": 40,
+            "offersAccepted": 28,
+            "offeredByWeekday": [
+              10,
+              9,
+              6,
+              8,
+              7,
+              0,
+              0
+            ],
+            "acceptedByWeekday": [
+              9,
+              8,
+              3,
+              6,
+              2,
+              0,
+              0
+            ],
+            "assignmentsTotal": 31,
+            "assignmentsLast30Days": 4,
+            "attendanceRate": 0.97,
+            "lateCancellationRate": 0.03,
+            "schoolRating": 4.6,
+            "classVisits": [
+              {
+                "schoolId": "bjorkelia",
+                "className": "5B",
+                "dates": [
+                  "2026-09-03",
+                  "2026-10-14",
+                  "2026-11-05"
+                ]
+              }
+            ],
+            "lastOfferedAt": "2026-11-18T06:40:00.000Z"
+          },
+          "offers": [
+            {
+              "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+              "shift": {
+                "shiftId": "abs-001_2026-11-19_laerer",
+                "schoolName": "Bjørkelia skole",
+                "role": "laerer",
+                "startsAt": "2026-11-19T07:30:00.000Z",
+                "endsAt": "2026-11-19T13:00:00.000Z",
+                "classNames": [
+                  "5A"
+                ],
+                "subjects": [
+                  "norsk",
+                  "matematikk"
+                ]
+              },
+              "wave": 1,
+              "status": "accepted",
+              "sentAt": "2026-11-19T05:30:00.000Z",
+              "respondedAt": "2026-11-19T05:31:00.000Z",
+              "reasons": [
+                "Du har hatt 5A tolv ganger i høst."
+              ]
+            }
+          ],
+          "assignments": [
+            {
+              "assignmentId": "abs-001_2026-11-19_laerer_sub-kari",
+              "shift": {
+                "shiftId": "abs-001_2026-11-19_laerer",
+                "schoolName": "Bjørkelia skole",
+                "role": "laerer",
+                "startsAt": "2026-11-19T07:30:00.000Z",
+                "endsAt": "2026-11-19T13:00:00.000Z",
+                "classNames": [
+                  "5A"
+                ],
+                "subjects": [
+                  "norsk",
+                  "matematikk"
+                ]
+              },
+              "source": "offer",
+              "confirmedAt": "2026-11-19T05:32:00.000Z",
+              "cancelledAt": null,
+              "attended": null
+            }
+          ],
+          "availability": [
+            {
+              "availabilityId": "sub-kari_2026-11-20_day",
+              "kind": "unavailable",
+              "startsAt": "2026-11-19T23:00:00.000Z",
+              "endsAt": "2026-11-20T23:00:00.000Z",
+              "source": "substitute"
+            }
+          ],
+          "messages": [
+            {
+              "kind": "offer",
+              "channel": "sms",
+              "status": "delivered",
+              "title": null,
+              "body": "Vikar tor 19.11 kl 08:30-14:00, 5A norsk/matte, Bjørkelia skole. Svar: innhopp.no/s/K7m2pQx4",
+              "createdAt": "2026-11-19T05:30:00.000Z",
+              "deliveredAt": "2026-11-19T05:30:04.000Z"
+            }
+          ],
+          "notAsked": [
+            {
+              "shift": {
+                "shiftId": "abs-001_2026-11-19_laerer",
+                "schoolName": "Bjørkelia skole",
+                "role": "laerer",
+                "startsAt": "2026-11-19T07:30:00.000Z",
+                "endsAt": "2026-11-19T13:00:00.000Z",
+                "classNames": [
+                  "5A"
+                ],
+                "subjects": [
+                  "norsk",
+                  "matematikk"
+                ],
+                "staffName": "Eva Fjeld"
+              },
+              "why": "x"
+            }
+          ]
+        }
+      },
+      {
+        "why": "the profile is required",
+        "doc": {
+          "stats": {
+            "tenantId": "bergen",
+            "substituteId": "sub-kari",
+            "computedAt": "2026-11-19T01:00:00.000Z",
+            "offersTotal": 40,
+            "offersAccepted": 28,
+            "offeredByWeekday": [
+              10,
+              9,
+              6,
+              8,
+              7,
+              0,
+              0
+            ],
+            "acceptedByWeekday": [
+              9,
+              8,
+              3,
+              6,
+              2,
+              0,
+              0
+            ],
+            "assignmentsTotal": 31,
+            "assignmentsLast30Days": 4,
+            "attendanceRate": 0.97,
+            "lateCancellationRate": 0.03,
+            "schoolRating": 4.6,
+            "classVisits": [
+              {
+                "schoolId": "bjorkelia",
+                "className": "5B",
+                "dates": [
+                  "2026-09-03",
+                  "2026-10-14",
+                  "2026-11-05"
+                ]
+              }
+            ],
+            "lastOfferedAt": "2026-11-18T06:40:00.000Z"
+          },
+          "offers": [
+            {
+              "offerId": "abs-001_2026-11-19_laerer_sub-kari",
+              "shift": {
+                "shiftId": "abs-001_2026-11-19_laerer",
+                "schoolName": "Bjørkelia skole",
+                "role": "laerer",
+                "startsAt": "2026-11-19T07:30:00.000Z",
+                "endsAt": "2026-11-19T13:00:00.000Z",
+                "classNames": [
+                  "5A"
+                ],
+                "subjects": [
+                  "norsk",
+                  "matematikk"
+                ]
+              },
+              "wave": 1,
+              "status": "accepted",
+              "sentAt": "2026-11-19T05:30:00.000Z",
+              "respondedAt": "2026-11-19T05:31:00.000Z",
+              "reasons": [
+                "Du har hatt 5A tolv ganger i høst."
+              ]
+            }
+          ],
+          "assignments": [
+            {
+              "assignmentId": "abs-001_2026-11-19_laerer_sub-kari",
+              "shift": {
+                "shiftId": "abs-001_2026-11-19_laerer",
+                "schoolName": "Bjørkelia skole",
+                "role": "laerer",
+                "startsAt": "2026-11-19T07:30:00.000Z",
+                "endsAt": "2026-11-19T13:00:00.000Z",
+                "classNames": [
+                  "5A"
+                ],
+                "subjects": [
+                  "norsk",
+                  "matematikk"
+                ]
+              },
+              "source": "offer",
+              "confirmedAt": "2026-11-19T05:32:00.000Z",
+              "cancelledAt": null,
+              "attended": null
+            }
+          ],
+          "availability": [
+            {
+              "availabilityId": "sub-kari_2026-11-20_day",
+              "kind": "unavailable",
+              "startsAt": "2026-11-19T23:00:00.000Z",
+              "endsAt": "2026-11-20T23:00:00.000Z",
+              "source": "substitute"
+            }
+          ],
+          "messages": [
+            {
+              "kind": "offer",
+              "channel": "sms",
+              "status": "delivered",
+              "title": null,
+              "body": "Vikar tor 19.11 kl 08:30-14:00, 5A norsk/matte, Bjørkelia skole. Svar: innhopp.no/s/K7m2pQx4",
+              "createdAt": "2026-11-19T05:30:00.000Z",
+              "deliveredAt": "2026-11-19T05:30:04.000Z"
+            }
+          ],
+          "notAsked": [
+            {
+              "shift": {
+                "shiftId": "abs-002_2026-11-17_laerer",
+                "schoolName": "Bjørkelia skole",
+                "role": "laerer",
+                "startsAt": "2026-11-17T07:30:00.000Z",
+                "endsAt": "2026-11-17T11:00:00.000Z",
+                "classNames": [
+                  "5A"
+                ],
+                "subjects": [
+                  "norsk",
+                  "matematikk"
+                ]
+              },
+              "why": "Er opptatt i tidsrommet"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "MyDataShift": {
+    "valid": [
+      {
+        "shiftId": "abs-001_2026-11-19_laerer",
+        "schoolName": "Bjørkelia skole",
+        "role": "laerer",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "classNames": [
+          "5A"
+        ],
+        "subjects": [
+          "norsk",
+          "matematikk"
+        ]
+      },
+      {
+        "shiftId": "abs-001_2026-11-19_laerer",
+        "schoolName": "Bjørkelia skole",
+        "role": "sfo",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "classNames": [],
+        "subjects": []
+      }
+    ],
+    "invalid": [
+      {
+        "why": "no absence reason",
+        "doc": {
+          "shiftId": "abs-001_2026-11-19_laerer",
+          "schoolName": "Bjørkelia skole",
+          "role": "laerer",
+          "startsAt": "2026-11-19T07:30:00.000Z",
+          "endsAt": "2026-11-19T13:00:00.000Z",
+          "classNames": [
+            "5A"
+          ],
+          "subjects": [
+            "norsk",
+            "matematikk"
+          ],
+          "comment": "kurs"
+        }
+      }
+    ]
   }
 }

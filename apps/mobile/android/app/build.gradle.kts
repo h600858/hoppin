@@ -24,7 +24,8 @@ android {
         applicationId = "no.innhopp.mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // firebase_messaging 17 (Firebase BoM 35) needs Android 7.0 (step 9).
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

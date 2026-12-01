@@ -31,8 +31,9 @@ import { shift, substitute } from "../testing/matching_builders";
 // Principles (CLAUDE.md rule 4, decisions/0009):
 //   - Clients never write status, offers, decisions, assignments or events.
 //     Functions do, with the admin SDK, which ignores these rules.
-//   - Clients write only: staff their own absences, substitutes their own
-//     availability and their own preferences.
+//   - Clients write only: staff their own absences. Substitutes change their
+//     preferences and availability through callables (step 9,
+//     decisions/0015), so the schemas check every field.
 //   - Reading: everyone sees their own things. Admins see their school.
 //     A substitute sees a shift only when they have a sent offer on it or
 //     have it, and never anything about other people (open-questions 4).
@@ -233,14 +234,10 @@ describe("substitutes", () => {
     await assertFails(read(as(NORDLI_ADMIN), "substitutes/sub-kari"));
   });
 
-  it("can change their own preferences", async () => {
-    const preferences = { ...substitute().preferences, maxDaysPerWeek: 3 };
-    await assertSucceeds(updateDoc(doc(as(KARI), "substitutes/sub-kari"), { preferences }));
-  });
-
-  it("cannot change anything else, or anyone else's preferences", async () => {
+  it("cannot write anything, also not their own preferences: that goes through updatePreferences (step 9)", async () => {
     const preferences = { ...substitute().preferences, maxDaysPerWeek: 3 };
     const qualifications = { ...substitute().qualifications, teacherEducation: false };
+    await assertFails(updateDoc(doc(as(KARI), "substitutes/sub-kari"), { preferences }));
     await assertFails(updateDoc(doc(as(KARI), "substitutes/sub-kari"), { name: "Kari Nesheim" }));
     await assertFails(updateDoc(doc(as(KARI), "substitutes/sub-kari"), { status: "left" }));
     await assertFails(updateDoc(doc(as(KARI), "substitutes/sub-kari"), { preferences, qualifications }));
@@ -424,10 +421,13 @@ describe("availability", () => {
     });
   const add = (claims: Claims, overrides: Data = {}) => setDoc(doc(as(claims), "availability/new"), mine(overrides));
 
-  it("a substitute reads, adds and removes their own", async () => {
+  it("a substitute reads their own", async () => {
     await assertSucceeds(read(as(KARI), "availability/av-kari"));
-    await assertSucceeds(add(KARI));
-    await assertSucceeds(deleteDoc(doc(as(KARI), "availability/av-kari")));
+  });
+
+  it("a substitute cannot add or remove even their own: that goes through setUnavailable (step 9)", async () => {
+    await assertFails(add(KARI));
+    await assertFails(deleteDoc(doc(as(KARI), "availability/av-kari")));
   });
 
   it("a substitute cannot touch anyone else's, or what the admin set", async () => {

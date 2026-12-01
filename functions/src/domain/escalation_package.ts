@@ -54,7 +54,7 @@ export function buildEscalation(input: EscalationInput): EscalationPackage {
     answer: answerOf(offer.status),
     respondedAt: offer.respondedAt,
   }),
-).sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt) || a.wave - b.wave || (a.substituteId < b.substitutteId ? -1 : a.substituteIde > b.substituteId ? 1: 0),
+).sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt) || a.wave - b.wave || (a.substituteId < b.substituteId ? -1 : a.substituteId > b.substituteId ? 1: 0),
 );
 
 

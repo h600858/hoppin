@@ -1,4 +1,4 @@
-import type { HardFilterName, Instant, LocalDate, ManualAssignmentRefusal, ManualAssignmentRefusal, ShiftStatus } from "../generated/types";
+import type { HardFilterName, Instant, LocalDate, ManualAssignmentRefusal, ShiftStatus } from "../generated/types";
 
 // May an admin give an escalated shift to this substitute? (step 8B,
 // assignManually). Pure. services/escalation.ts reads the facts and asks the
@@ -42,7 +42,7 @@ export function decideManualAssignment(facts: ManualAssignmentFacts): ManualAssi
   //rule 10: valid on the day of the shift, never skipped
 
   const certificate = facts.policeCertificateExpiresOn;
-  if(certificate === null || certificate z= facts.shiftDate){
+  if(certificate === null || certificate <= facts.shiftDate){
     return {ok : false, refusal: "police_certificate"};
   }
   if (facts.excludedBy !== null && !SKIPPED_FOR_MANUAL.includes(facts.excludedBy)){

@@ -10,6 +10,13 @@ import { handleAssignManually, handleResolveEscalation, handleSendNewWave } from
 import { handleHello } from "./callables/hello";
 import { handleLinkAccount } from "./callables/link_account";
 import { handleRegisterPushToken } from "./callables/register_push_token";
+import {
+  handleMarkOfferOpened,
+  handleMyData,
+  handleRemoveUnavailable,
+  handleSetUnavailable,
+  handleUpdatePreferences,
+} from "./callables/substitute_self";
 import { handleRunMatchingNow } from "./callables/run_matching_now";
 import { handleWithdrawAbsence } from "./callables/withdraw_absence";
 import { REGION, SHORT_LINK_BASE } from "./config";
@@ -88,6 +95,25 @@ export const withdrawAbsence = onCall<unknown>(async (request) =>
 export const registerPushToken = onCall<unknown>(async (request) =>
   handleRegisterPushToken(request.data, request.auth, await deps()),
 );
+
+// The substitute's own actions in the app (step 9).
+export const markOfferOpened = onCall<unknown>(async (request) =>
+  handleMarkOfferOpened(request.data, request.auth, await deps()),
+);
+
+export const updatePreferences = onCall<unknown>(async (request) =>
+  handleUpdatePreferences(request.data, request.auth, await deps()),
+);
+
+export const setUnavailable = onCall<unknown>(async (request) =>
+  handleSetUnavailable(request.data, request.auth, await deps()),
+);
+
+export const removeUnavailable = onCall<unknown>(async (request) =>
+  handleRemoveUnavailable(request.data, request.auth, await deps()),
+);
+
+export const myData = onCall<unknown>(async (request) => handleMyData(request.data, request.auth, await deps()));
 
 // The admin's answers to an escalation (plan 7.7, step 8B).
 export const assignManually = onCall<unknown>(async (request) =>

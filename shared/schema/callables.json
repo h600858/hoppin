@@ -234,6 +234,228 @@
         "resolved": { "description": "False when the shift was no longer escalated.", "type": "boolean" }
       }
     },
+    "MarkOfferOpenedRequest": {
+      "title": "MarkOfferOpenedRequest",
+      "description": "The app tells that the substitute opened the push or the offer (step 9). Stops the SMS fallback.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offerId"],
+      "properties": {
+        "offerId": { "$ref": "common.schema.json#/$defs/DocumentId" }
+      }
+    },
+    "MarkOfferOpenedResponse": {
+      "title": "MarkOfferOpenedResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok"],
+      "properties": { "ok": { "const": true } }
+    },
+    "UpdatePreferencesRequest": {
+      "title": "UpdatePreferencesRequest",
+      "description": "The substitute changes when she wants to work and how she wants to be asked. The only part of the profile she can change herself.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preferences"],
+      "properties": {
+        "preferences": { "$ref": "substitute.schema.json#/properties/preferences" }
+      }
+    },
+    "UpdatePreferencesResponse": {
+      "title": "UpdatePreferencesResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "refusal"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "refusal": {
+          "description": "earliest_after_latest: earliestStart is not before latestEnd. no_weekdays: no weekday chosen.",
+          "anyOf": [
+            { "title": "PreferencesRefusal", "type": "string", "enum": ["earliest_after_latest", "no_weekdays"] },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "SetUnavailableRequest": {
+      "title": "SetUnavailableRequest",
+      "description": "The substitute cannot work in a period. Open offers in the period are declined for her, so others are asked.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startsAt", "endsAt"],
+      "properties": {
+        "startsAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "endsAt": { "$ref": "common.schema.json#/$defs/Instant" }
+      }
+    },
+    "SetUnavailableResponse": {
+      "title": "SetUnavailableResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "refusal", "availabilityId", "declinedOfferIds", "conflictingShiftIds"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "refusal": {
+          "description": "ends_before_start, in_the_past, or too_long (more than 92 days).",
+          "anyOf": [
+            { "title": "UnavailableRefusal", "type": "string", "enum": ["ends_before_start", "in_the_past", "too_long"] },
+            { "type": "null" }
+          ]
+        },
+        "availabilityId": {
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
+        },
+        "declinedOfferIds": {
+          "description": "Open offers in the period, now declined.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/DocumentId" }
+        },
+        "conflictingShiftIds": {
+          "description": "Shifts she already has in the period. They are left as they are: she should call the school.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/DocumentId" }
+        }
+      }
+    },
+    "RemoveUnavailableRequest": {
+      "title": "RemoveUnavailableRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["availabilityId"],
+      "properties": {
+        "availabilityId": { "$ref": "common.schema.json#/$defs/DocumentId" }
+      }
+    },
+    "RemoveUnavailableResponse": {
+      "title": "RemoveUnavailableResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["removed"],
+      "properties": {
+        "removed": { "description": "False when it was not hers, set by the school, or already gone.", "type": "boolean" }
+      }
+    },
+    "MyDataRequest": {
+      "title": "MyDataRequest",
+      "description": "Everything the system stores about the substitute, for her right of access (plan 10).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "MyDataResponse": {
+      "title": "MyDataResponse",
+      "description": "Her profile, her history, the messages sent to her, and why she was not asked for recent shifts. Never the name of the person who was away (rule 11).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "stats", "offers", "assignments", "availability", "messages", "notAsked"],
+      "properties": {
+        "profile": { "$ref": "substitute.schema.json" },
+        "stats": { "anyOf": [{ "$ref": "substituteStats.schema.json" }, { "type": "null" }] },
+        "offers": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "title": "MyDataOffer",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["offerId", "shift", "wave", "status", "sentAt", "respondedAt", "reasons"],
+            "properties": {
+              "offerId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "shift": { "$ref": "#/$defs/MyDataShift" },
+              "wave": { "type": "integer", "minimum": 1 },
+              "status": { "$ref": "common.schema.json#/$defs/OfferStatus" },
+              "sentAt": { "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }] },
+              "respondedAt": { "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }] },
+              "reasons": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 200 }, "maxItems": 5 }
+            }
+          }
+        },
+        "assignments": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "title": "MyDataAssignment",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["assignmentId", "shift", "source", "confirmedAt", "cancelledAt", "attended"],
+            "properties": {
+              "assignmentId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "shift": { "$ref": "#/$defs/MyDataShift" },
+              "source": { "type": "string", "enum": ["offer", "manual"] },
+              "confirmedAt": { "$ref": "common.schema.json#/$defs/Instant" },
+              "cancelledAt": { "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }] },
+              "attended": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] }
+            }
+          }
+        },
+        "availability": {
+          "type": "array",
+          "items": {
+            "title": "MyDataPeriod",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["availabilityId", "kind", "startsAt", "endsAt", "source"],
+            "properties": {
+              "availabilityId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "kind": { "type": "string", "enum": ["unavailable", "available"] },
+              "startsAt": { "$ref": "common.schema.json#/$defs/Instant" },
+              "endsAt": { "$ref": "common.schema.json#/$defs/Instant" },
+              "source": { "type": "string", "enum": ["substitute", "admin"] }
+            }
+          }
+        },
+        "messages": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "title": "MyDataMessage",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "channel", "status", "title", "body", "createdAt", "deliveredAt"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["offer", "offer_closed", "escalation", "assigned"] },
+              "channel": { "$ref": "common.schema.json#/$defs/Channel" },
+              "status": { "type": "string", "enum": ["pending", "logged", "blocked", "sent", "delivered", "failed"] },
+              "title": { "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }] },
+              "body": { "type": "string", "minLength": 1, "maxLength": 500 },
+              "createdAt": { "$ref": "common.schema.json#/$defs/Instant" },
+              "deliveredAt": { "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }] }
+            }
+          }
+        },
+        "notAsked": {
+          "description": "Recent shifts at her schools that she was considered for but not asked, newest first, with why.",
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "title": "MyDataNotAsked",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["shift", "why"],
+            "properties": {
+              "shift": { "$ref": "#/$defs/MyDataShift" },
+              "why": { "type": "string", "minLength": 1, "maxLength": 200 }
+            }
+          }
+        }
+      }
+    },
+    "MyDataShift": {
+      "title": "MyDataShift",
+      "description": "A shift as the substitute may see it: when, where and what. Never who is away.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shiftId", "schoolName", "role", "startsAt", "endsAt", "classNames", "subjects"],
+      "properties": {
+        "shiftId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "$ref": "common.schema.json#/$defs/Role" },
+        "startsAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "endsAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "classNames": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ClassName" }, "uniqueItems": true },
+        "subjects": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Subject" }, "uniqueItems": true }
+      }
+    },
     "LinkAccountRequest": {
       "title": "LinkAccountRequest",
       "description": "Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).",

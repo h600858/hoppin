@@ -287,6 +287,19 @@ class FieldReader {
     return items;
   }
 
+  /// A field read by a function of its own, such as a whole model's
+  /// fromMap, when one model holds another.
+  T value<T>(String key, T Function(Object? value, String label) read) =>
+      read(_take(key), _labelOf(key));
+
+  T? valueOrNull<T>(String key, T Function(Object? value, String label) read) {
+    final value = _take(key);
+    if (value == null) {
+      return null;
+    }
+    return read(value, _labelOf(key));
+  }
+
   T object<T>(String key, T Function(FieldReader reader) parse) =>
       readObject(_take(key), _labelOf(key), parse);
 

@@ -8,8 +8,8 @@ rules_version = '2';
 // - Alt er stengt med mindre en regel under åpner det.
 // - Klienter skriver aldri status, tilbud, beslutninger, tildelinger eller
 //   hendelser. Det gjør functions med admin-SDK, som ikke bryr seg om reglene.
-// - Klienter skriver bare: ansatte egne fravær, vikarer egen tilgjengelighet
-//   og egne preferanser.
+// - Klienter skriver bare: ansatte egne fravær. Vikarer endrer preferanser og
+//   tilgjengelighet via callables (steg 9, decisions/0015).
 // - Hvem som er hvem står i custom claims (AuthClaims i common.schema.json):
 //     request.auth.token.tenantId, .schoolIds, .role ("staff" | "substitute"),
 //     .staffId eller .substituteId, og .admin.
@@ -98,25 +98,7 @@ service cloud.firestore {
       allow read: if isSubstitute(substituteId)
         || (inTenant(resource.data.tenantId) && isAdminAtAny(resource.data.schoolIds));
 
-      // Vikaren selv, og bare preferences kan endres.
-      allow update: if isSubstitute(substituteId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['preferences'])
-        && validPreferences(request.resource.data.preferences);
-    }
-
-    // Samme felt som SubstitutePreferences i substitute.schema.json. Innholdet
-    // i listene kan ikke sjekkes her, for reglene har ingen løkker.
-    function validPreferences(p) {
-      let keys = ['weekdays', 'earliestStart', 'latestEnd', 'maxDaysPerWeek',
-                  'preferredGrades', 'notificationChannel'];
-      let time = '^([01][0-9]|2[0-3]):[0-5][0-9]$';
-      return p.keys().hasAll(keys) && p.keys().hasOnly(keys)
-        && p.weekdays is list && p.weekdays.size() <= 7
-        && p.earliestStart is string && p.earliestStart.matches(time)
-        && p.latestEnd is string && p.latestEnd.matches(time)
-        && p.maxDaysPerWeek is int && p.maxDaysPerWeek >= 1 && p.maxDaysPerWeek <= 5
-        && p.preferredGrades is list && p.preferredGrades.size() <= 10
-        && p.notificationChannel in ['push', 'sms', 'both'];
+      // Ingen skriving fra appen. Preferansene endres med updatePreferences (steg 9).
     }
 
     match /substituteStats/{substituteId} {
@@ -210,23 +192,7 @@ service cloud.firestore {
     match /availability/{availabilityId} {
       allow read: if isSubstitute(resource.data.substituteId);
 
-      allow create: if isSubstitute(request.resource.data.substituteId)
-        && validNewAvailability(request.resource.data);
-
-      // Bare det vikaren selv la inn. Endring skjer som sletting og ny.
-      allow delete: if isSubstitute(resource.data.substituteId)
-        && resource.data.source == 'substitute';
-    }
-
-    // Samme felt som availability.schema.json.
-    function validNewAvailability(a) {
-      let keys = ['tenantId', 'substituteId', 'kind', 'startsAt', 'endsAt', 'source', 'createdAt'];
-      return a.keys().hasAll(keys) && a.keys().hasOnly(keys)
-        && inTenant(a.tenantId)
-        && a.source == 'substitute'
-        && a.kind in ['unavailable', 'available']
-        && a.startsAt is timestamp && a.endsAt is timestamp && a.endsAt > a.startsAt
-        && a.createdAt is timestamp;
+      // Ingen skriving fra appen. setUnavailable og removeUnavailable (steg 9).
     }
 
     // ----------------------------------------------------------------------

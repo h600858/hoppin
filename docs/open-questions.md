@@ -97,6 +97,15 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     `internal_staff`, `merged_groups` og `other_internal`. Holder det for det skolen og
     kommunen vil telle?
 
+29. **Innsynet.** «Mine data» viser profilen (også klassesperrer med intern
+    begrunnelse, slik plan 6.2 sier), statistikken, tilbudene, meldingene og hvorfor hun
+    ikke ble spurt de siste 30 dagene. Er det nok for innsynsretten, og bør
+    begrunnelsen for en klassesperre vises, eller bare at sperren finnes? Sjekk med
+    personvernombudet.
+30. **Utilgjengelig med oppdrag.** Setter vikaren seg utilgjengelig der hun har et
+    oppdrag, røres ikke oppdraget, og appen ber henne ringe skolen. Bør skolen også få
+    en oppgave i innboksen?
+
 ## Drift
 
 23. **SMS-leverandør.** Sveve er anbefalt start (plan 8.2), men krever selskap, konto

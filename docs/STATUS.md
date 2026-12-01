@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-01 (steg 8B)
+Sist oppdatert: 2026-12-01 (steg 9A)
 
 ## Gjort
 
@@ -155,8 +155,7 @@ alle emulatortester grønne.
   regel 11-stopp, kjørt mot minnedatabasen (81 av 81 grønne). Regeltester for de
   nye samlingene. `npm run messages` viser meldingene i emulatoren.
 
-**Steg 8B: Eskalering** er skrevet (decisions/0014), men venter på to funksjoner
-Eirik skriver inn (se neste steg).
+**Steg 8B: Eskalering** er ferdig (decisions/0014).
 
 - **8B.1 Skjema og statusmaskin:** `escalations` har `asked` og `alternatives`, og
   `resolution` har `new_wave`. `adminTasks` har `escalationId` og typene `escalation`
@@ -177,15 +176,32 @@ Eirik skriver inn (se neste steg).
 - **8B.6 Tester:** en morgen der ingen sier ja, med pakke, varsel, alle handlingene og
   trukket fravær, og leveringsrapporter, kjørt mot minnedatabasen (104 av 104 grønne).
 
+**Steg 9A: Det vikarappen står på** er skrevet (decisions/0015), med regelendringen.
+
+- **9A.1 Callables:** `markOfferOpened`, `updatePreferences`, `setUnavailable`,
+  `removeUnavailable` og `myData`, i `src/services/substitute_self.ts`. De rene delene:
+  `checkPeriod` og `planUnavailable` i `src/domain/unavailable_plan.ts`, og
+  `whyNotAsked` i `src/domain/not_asked.ts`.
+- **9A.2 Regler:** testene sier nå at en vikar ikke kan skrive til `substitutes` eller
+  `availability`. Det går via callablene.
+- **9A.3 Datalaget i Dart:** modellen `SubstituteStats`, `MyData` for innsynet,
+  grensesnittene `SubstituteData`, `SubstituteActions` og `PushService` i
+  `packages/domain`, Firebase-implementasjonene i `packages/data`, og falske
+  implementasjoner i `package:ui/testing.dart`.
+- **9A.4 Push:** `firebase_messaging` registrerer enheten etter innlogging og sier fra
+  når en push åpnes. `EmulatorPushService` i emulatoren. Android krever nå `minSdk 24`.
+- **9A.5 Tester:** callablene mot minnedatabasen (119 av 119 emulatortester grønne),
+  `MyData` mot fixturene, og app-tester for push.
+
 ## Neste steg
 
-1. Eirik skriver inn `buildEscalation` og `decideManualAssignment`. Til da er testene
-   for dem og de fleste eskaleringstestene røde.
-2. Kjør alle tester: `npm test`, `npm run test:emulator:ci`, og `dart test` i
-   `packages/domain` (nye felt i `Escalation` og `AdminTask`, ny enum
-   `EscalationAnswer`, nye overganger).
-3. **Steg 9:** vikarappen, med `firebase_messaging` (godkjent), registrering av enheten,
-   push med knapper, og åpnet melding som stopper SMS-reserven.
+1. `flutter pub get` i rota (ny pakke `firebase_messaging`), så `dart format apps
+   packages`, `flutter analyze`, `dart test` i `packages/domain`, `flutter test` i
+   `packages/ui` og `apps/mobile`, `npm test` og `npm run test:emulator:ci`.
+2. **Steg 9B:** skjermene (dagen min, forespørselen, mine oppdrag, profil,
+   utilgjengelig, innsyn), knapper i pushen med `flutter_local_notifications` og norsk
+   datovelger med `flutter_localizations`. Eirik skriver `buildDayOverview` og
+   `OfferAnswerCubit`.
 
 ## Prøv selv i emulatoren
 
@@ -248,8 +264,8 @@ Eirik skriver inn (se neste steg).
 
 ## Kjente problemer
 
-- **Emulatortestene og Dart-endringene for steg 8B er ikke kjørt** mot den ekte
-  emulatoren i miljøet de ble skrevet i, bare mot minnedatabasen. Kjør alt før commit.
+- **Dart-koden for steg 9A er skrevet uten tilgang til Dart og Flutter**, og
+  emulatortestene er bare kjørt mot minnedatabasen. Kjør alt før commit.
 - Bekreftelse, bølger og utsending skjer med tikket, altså opptil ett minutt etter tiden.
 - Varselet om eskalering har ingen lenke før skjermen i admin-web finnes (steg 11).
 - Bekreftelsen til en vikar som er tildelt manuelt, sendes ikke i stilletiden.
@@ -263,9 +279,9 @@ Eirik skriver inn (se neste steg).
   hvis vikaren ikke har appen.
 - Svarsiden har ingen grense for antall forsøk. Koden har omtrent 8 * 10^13 mulige
   verdier, så gjetting er håpløst, men en grense per IP bør vurderes før pilot.
-- Firestore-reglene kan ikke sjekke innholdet i lister. En vikar kan lagre ugyldige
-  verdier i `preferences`. Matchingen tåler det nå (vikaren utelates og logges), men
-  endring av preferanser bør gå via en callable når appen får den skjermen (steg 9).
+- Push kan ikke testes ende til ende før det ekte prosjektet i steg 12. I emulatoren
+  registreres en stand-in-enhet, og pushen går bare til loggen.
+- Avslår vikaren varsler på telefonen, registreres ingen enhet, og hun får SMS.
 - Figtree er ikke lagt inn ennå (google_fonts er ikke godkjent). Appene bruker
   plattformens skrift til fonten ligger som asset.
 - På Android kan Firebase lese SMS-koden selv. Appen ber likevel om koden, så alle

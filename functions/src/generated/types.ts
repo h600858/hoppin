@@ -21,33 +21,24 @@ export type ManualAssignmentRefusal =
   | "working_time_limit"
   | "formal_competence";
 /**
- * After ok, the app must refresh the ID token to get the new claims.
+ * ISO weekday, Monday is 1.
  */
-export type LinkAccountResponse = LinkAccountLinked | LinkAccountRejected;
-/**
- * Calendar date without time, YYYY-MM-DD.
- */
-export type LocalDate = string;
+export type Weekday = number;
 /**
  * Wall clock time HH:mm in the school's time zone.
  */
 export type LocalTime = string;
 /**
- * ISO weekday, Monday is 1.
- */
-export type Weekday = number;
-/**
  * Trinn 1 to 10.
  */
 export type Grade = number;
-/**
- * Class as the school writes it, for example 5B.
- */
-export type ClassName = string;
+export type PreferencesRefusal = "earliest_after_latest" | "no_weekdays";
+export type UnavailableRefusal = "ends_before_start" | "in_the_past" | "too_long";
 /**
  * E.164, for example +4791234567.
  */
 export type PhoneNumber = string;
+export type SubstituteStatus = "active" | "paused" | "left";
 export type Role = "laerer" | "assistent" | "sfo";
 export type Subject =
   | "norsk"
@@ -63,6 +54,21 @@ export type Subject =
   | "fremmedsprak"
   | "valgfag"
   | "annet";
+/**
+ * Calendar date without time, YYYY-MM-DD.
+ */
+export type LocalDate = string;
+/**
+ * Class as the school writes it, for example 5B.
+ */
+export type ClassName = string;
+export type OfferStatus =
+  "queued" | "sent" | "accepted" | "declined" | "expired" | "superseded" | "withdrawn" | "undone";
+export type Channel = "push" | "sms";
+/**
+ * After ok, the app must refresh the ID token to get the new claims.
+ */
+export type LinkAccountResponse = LinkAccountLinked | LinkAccountRejected;
 export type ShiftStatus =
   | "pending"
   | "offering"
@@ -74,10 +80,6 @@ export type ShiftStatus =
   | "manually_assigned"
   | "unfilled"
   | "withdrawn";
-export type OfferStatus =
-  "queued" | "sent" | "accepted" | "declined" | "expired" | "superseded" | "withdrawn" | "undone";
-export type SubstituteStatus = "active" | "paused" | "left";
-export type Channel = "push" | "sms";
 /**
  * Custom claims on a Firebase Auth user (decisions/0009). Set by functions at first login (step 6). Firestore rules and callables read rights from here.
  */
@@ -118,6 +120,17 @@ export interface AllSchemas {
   SendNewWaveResponse?: SendNewWaveResponse;
   ResolveEscalationRequest?: ResolveEscalationRequest;
   ResolveEscalationResponse?: ResolveEscalationResponse;
+  MarkOfferOpenedRequest?: MarkOfferOpenedRequest;
+  MarkOfferOpenedResponse?: MarkOfferOpenedResponse;
+  UpdatePreferencesRequest?: UpdatePreferencesRequest;
+  UpdatePreferencesResponse?: UpdatePreferencesResponse;
+  SetUnavailableRequest?: SetUnavailableRequest;
+  SetUnavailableResponse?: SetUnavailableResponse;
+  RemoveUnavailableRequest?: RemoveUnavailableRequest;
+  RemoveUnavailableResponse?: RemoveUnavailableResponse;
+  MyDataRequest?: MyDataRequest;
+  MyDataResponse?: MyDataResponse;
+  MyDataShift?: MyDataShift;
   LinkAccountRequest?: LinkAccountRequest;
   LinkAccountResponse?: LinkAccountResponse;
   DocumentId?: DocumentId;
@@ -266,6 +279,258 @@ export interface ResolveEscalationResponse {
    * False when the shift was no longer escalated.
    */
   resolved: boolean;
+}
+/**
+ * The app tells that the substitute opened the push or the offer (step 9). Stops the SMS fallback.
+ */
+export interface MarkOfferOpenedRequest {
+  offerId: DocumentId;
+}
+export interface MarkOfferOpenedResponse {
+  ok: true;
+}
+/**
+ * The substitute changes when she wants to work and how she wants to be asked. The only part of the profile she can change herself.
+ */
+export interface UpdatePreferencesRequest {
+  preferences: SubstitutePreferences;
+}
+export interface SubstitutePreferences {
+  weekdays: Weekday[];
+  earliestStart: LocalTime;
+  latestEnd: LocalTime;
+  maxDaysPerWeek: number;
+  preferredGrades: Grade[];
+  notificationChannel: "push" | "sms" | "both";
+}
+export interface UpdatePreferencesResponse {
+  ok: boolean;
+  /**
+   * earliest_after_latest: earliestStart is not before latestEnd. no_weekdays: no weekday chosen.
+   */
+  refusal: PreferencesRefusal | null;
+}
+/**
+ * The substitute cannot work in a period. Open offers in the period are declined for her, so others are asked.
+ */
+export interface SetUnavailableRequest {
+  startsAt: Instant;
+  endsAt: Instant;
+}
+export interface SetUnavailableResponse {
+  ok: boolean;
+  /**
+   * ends_before_start, in_the_past, or too_long (more than 92 days).
+   */
+  refusal: UnavailableRefusal | null;
+  availabilityId: DocumentId | null;
+  /**
+   * Open offers in the period, now declined.
+   */
+  declinedOfferIds: DocumentId[];
+  /**
+   * Shifts she already has in the period. They are left as they are: she should call the school.
+   */
+  conflictingShiftIds: DocumentId[];
+}
+export interface RemoveUnavailableRequest {
+  availabilityId: DocumentId;
+}
+export interface RemoveUnavailableResponse {
+  /**
+   * False when it was not hers, set by the school, or already gone.
+   */
+  removed: boolean;
+}
+/**
+ * Everything the system stores about the substitute, for her right of access (plan 10).
+ */
+export interface MyDataRequest {}
+/**
+ * Her profile, her history, the messages sent to her, and why she was not asked for recent shifts. Never the name of the person who was away (rule 11).
+ */
+export interface MyDataResponse {
+  profile: Substitute;
+  stats: SubstituteStats | null;
+  /**
+   * @maxItems 100
+   */
+  offers: MyDataOffer[];
+  /**
+   * @maxItems 100
+   */
+  assignments: MyDataAssignment[];
+  availability: MyDataPeriod[];
+  /**
+   * @maxItems 100
+   */
+  messages: MyDataMessage[];
+  /**
+   * Recent shifts at her schools that she was considered for but not asked, newest first, with why.
+   *
+   * @maxItems 50
+   */
+  notAsked: MyDataNotAsked[];
+}
+/**
+ * A substitute in the register (plan 6.2). Collection: substitutes. Computed history for matching is added in step 3.
+ */
+export interface Substitute {
+  tenantId: DocumentId;
+  /**
+   * Schools the substitute works for.
+   *
+   * @minItems 1
+   */
+  schoolIds: DocumentId[];
+  name: string;
+  phone: PhoneNumber;
+  email: string | null;
+  /**
+   * Firebase Auth user, set at first login. Null for substitutes without the app.
+   */
+  authUid: DocumentId | null;
+  status: SubstituteStatus;
+  /**
+   * @minItems 1
+   */
+  roles: Role[];
+  qualifications: Qualifications;
+  preferences: SubstitutePreferences;
+  /**
+   * Classes this substitute must not be asked for. Internal, visible to the substitute on access request (plan 6.2).
+   */
+  classBlocks: ClassBlock[];
+}
+export interface Qualifications {
+  teacherEducation: boolean;
+  /**
+   * Trade certificates, for example barne_og_ungdomsarbeider.
+   */
+  certificates: string[];
+  teachingSubjects: TeachingSubject[];
+  /**
+   * Null means no valid certificate registered. Hard filter (rule 10).
+   */
+  policeCertificate: PoliceCertificate | null;
+}
+export interface TeachingSubject {
+  subject: Subject;
+  /**
+   * @minItems 1
+   */
+  grades: Grade[];
+  /**
+   * Competence level 1 to 3.
+   */
+  level: number;
+}
+export interface PoliceCertificate {
+  issuedOn: LocalDate;
+  expiresOn: LocalDate;
+}
+export interface ClassBlock {
+  schoolId: DocumentId;
+  className: ClassName;
+  reason: string;
+  since: LocalDate;
+}
+/**
+ * History computed by the system for the score function (plan 7.3 and 7.8). Collection: substituteStats, document ID is the substitute ID. Kept apart from substitutes so the profile the substitute edits never mixes with computed data. A substitute without a document is new and gets neutral priors.
+ */
+export interface SubstituteStats {
+  tenantId: DocumentId;
+  substituteId: DocumentId;
+  computedAt: Instant;
+  offersTotal: number;
+  offersAccepted: number;
+  /**
+   * Offers per weekday, Monday first.
+   *
+   * @minItems 7
+   * @maxItems 7
+   */
+  offeredByWeekday: number[];
+  /**
+   * Accepted offers per weekday, Monday first.
+   *
+   * @minItems 7
+   * @maxItems 7
+   */
+  acceptedByWeekday: number[];
+  assignmentsTotal: number;
+  assignmentsLast30Days: number;
+  /**
+   * Share of assignments attended. Null until there is data.
+   */
+  attendanceRate: number | null;
+  lateCancellationRate: number | null;
+  /**
+   * Average feedback from schools, 0 to 5. Personal data, visible on access request.
+   */
+  schoolRating: number | null;
+  /**
+   * Dates of earlier assignments per class, for class familiarity with time decay.
+   */
+  classVisits: ClassVisits[];
+  lastOfferedAt: Instant | null;
+}
+export interface ClassVisits {
+  schoolId: DocumentId;
+  className: ClassName;
+  dates: LocalDate[];
+}
+export interface MyDataOffer {
+  offerId: DocumentId;
+  shift: MyDataShift;
+  wave: number;
+  status: OfferStatus;
+  sentAt: Instant | null;
+  respondedAt: Instant | null;
+  /**
+   * @maxItems 5
+   */
+  reasons: string[];
+}
+/**
+ * A shift as the substitute may see it: when, where and what. Never who is away.
+ */
+export interface MyDataShift {
+  shiftId: DocumentId;
+  schoolName: string;
+  role: Role;
+  startsAt: Instant;
+  endsAt: Instant;
+  classNames: ClassName[];
+  subjects: Subject[];
+}
+export interface MyDataAssignment {
+  assignmentId: DocumentId;
+  shift: MyDataShift;
+  source: "offer" | "manual";
+  confirmedAt: Instant;
+  cancelledAt: Instant | null;
+  attended: boolean | null;
+}
+export interface MyDataPeriod {
+  availabilityId: DocumentId;
+  kind: "unavailable" | "available";
+  startsAt: Instant;
+  endsAt: Instant;
+  source: "substitute" | "admin";
+}
+export interface MyDataMessage {
+  kind: "offer" | "offer_closed" | "escalation" | "assigned";
+  channel: Channel;
+  status: "pending" | "logged" | "blocked" | "sent" | "delivered" | "failed";
+  title: string | null;
+  body: string;
+  createdAt: Instant;
+  deliveredAt: Instant | null;
+}
+export interface MyDataNotAsked {
+  shift: MyDataShift;
+  why: string;
 }
 /**
  * Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).
@@ -881,122 +1146,6 @@ export interface Staff {
    */
   isSchoolAdmin: boolean;
   active: boolean;
-}
-/**
- * A substitute in the register (plan 6.2). Collection: substitutes. Computed history for matching is added in step 3.
- */
-export interface Substitute {
-  tenantId: DocumentId;
-  /**
-   * Schools the substitute works for.
-   *
-   * @minItems 1
-   */
-  schoolIds: DocumentId[];
-  name: string;
-  phone: PhoneNumber;
-  email: string | null;
-  /**
-   * Firebase Auth user, set at first login. Null for substitutes without the app.
-   */
-  authUid: DocumentId | null;
-  status: SubstituteStatus;
-  /**
-   * @minItems 1
-   */
-  roles: Role[];
-  qualifications: Qualifications;
-  preferences: SubstitutePreferences;
-  /**
-   * Classes this substitute must not be asked for. Internal, visible to the substitute on access request (plan 6.2).
-   */
-  classBlocks: ClassBlock[];
-}
-export interface Qualifications {
-  teacherEducation: boolean;
-  /**
-   * Trade certificates, for example barne_og_ungdomsarbeider.
-   */
-  certificates: string[];
-  teachingSubjects: TeachingSubject[];
-  /**
-   * Null means no valid certificate registered. Hard filter (rule 10).
-   */
-  policeCertificate: PoliceCertificate | null;
-}
-export interface TeachingSubject {
-  subject: Subject;
-  /**
-   * @minItems 1
-   */
-  grades: Grade[];
-  /**
-   * Competence level 1 to 3.
-   */
-  level: number;
-}
-export interface PoliceCertificate {
-  issuedOn: LocalDate;
-  expiresOn: LocalDate;
-}
-export interface SubstitutePreferences {
-  weekdays: Weekday[];
-  earliestStart: LocalTime;
-  latestEnd: LocalTime;
-  maxDaysPerWeek: number;
-  preferredGrades: Grade[];
-  notificationChannel: "push" | "sms" | "both";
-}
-export interface ClassBlock {
-  schoolId: DocumentId;
-  className: ClassName;
-  reason: string;
-  since: LocalDate;
-}
-/**
- * History computed by the system for the score function (plan 7.3 and 7.8). Collection: substituteStats, document ID is the substitute ID. Kept apart from substitutes so the profile the substitute edits never mixes with computed data. A substitute without a document is new and gets neutral priors.
- */
-export interface SubstituteStats {
-  tenantId: DocumentId;
-  substituteId: DocumentId;
-  computedAt: Instant;
-  offersTotal: number;
-  offersAccepted: number;
-  /**
-   * Offers per weekday, Monday first.
-   *
-   * @minItems 7
-   * @maxItems 7
-   */
-  offeredByWeekday: number[];
-  /**
-   * Accepted offers per weekday, Monday first.
-   *
-   * @minItems 7
-   * @maxItems 7
-   */
-  acceptedByWeekday: number[];
-  assignmentsTotal: number;
-  assignmentsLast30Days: number;
-  /**
-   * Share of assignments attended. Null until there is data.
-   */
-  attendanceRate: number | null;
-  lateCancellationRate: number | null;
-  /**
-   * Average feedback from schools, 0 to 5. Personal data, visible on access request.
-   */
-  schoolRating: number | null;
-  /**
-   * Dates of earlier assignments per class, for class familiarity with time decay.
-   */
-  classVisits: ClassVisits[];
-  lastOfferedAt: Instant | null;
-}
-export interface ClassVisits {
-  schoolId: DocumentId;
-  className: ClassName;
-  dates: LocalDate[];
 }
 /**
  * A municipality or private school owner (plan 10.1: the data controller). Collection: tenants. No real personal data may be stored before dataProcessingAgreementSignedOn is set.
