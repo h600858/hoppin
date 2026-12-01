@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schema.innhopp.no/escalation.schema.json",
   "title": "Escalation",
-  "description": "A shift handed to a person after the deadline (plan 7.7). Collection: escalations.",
+  "description": "A shift handed to a person after the deadline: the decision package (plan 7.7). Collection: escalations. Document ID is decisionId, the last wave before the deadline, so a shift that escalates again after a new wave gets a package of its own. An adminTask of kind escalation points here, so admin has one inbox.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "tenantId", "schoolId", "shiftId", "decisionId", "notifiedStaffIds",
-    "suggestions", "createdAt", "resolvedAt", "resolvedBy", "resolution"
+    "asked", "suggestions", "alternatives", "createdAt", "resolvedAt", "resolvedBy", "resolution"
   ],
   "properties": {
     "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
@@ -15,10 +15,34 @@
     "shiftId": { "$ref": "common.schema.json#/$defs/DocumentId" },
     "decisionId": { "$ref": "common.schema.json#/$defs/DocumentId" },
     "notifiedStaffIds": {
+      "description": "Staff who get the alert: the school's escalationStaffIds, or its admins when that list is empty. Empty only when the school has neither.",
       "type": "array",
       "items": { "$ref": "common.schema.json#/$defs/DocumentId" },
-      "minItems": 1,
       "uniqueItems": true
+    },
+    "asked": {
+      "description": "Everyone who got the offer, in the order it went out, and what they answered. Also those who never answered.",
+      "type": "array",
+      "items": {
+        "title": "EscalationAsked",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["substituteId", "wave", "sentAt", "answer", "respondedAt"],
+        "properties": {
+          "substituteId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+          "wave": { "type": "integer", "minimum": 1 },
+          "sentAt": { "$ref": "common.schema.json#/$defs/Instant" },
+          "answer": {
+            "description": "declined: said no. undone: said yes, then undid it. no_answer: never answered before the deadline.",
+            "title": "EscalationAnswer",
+            "type": "string",
+            "enum": ["declined", "undone", "no_answer"]
+          },
+          "respondedAt": {
+            "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }]
+          }
+        }
+      }
     },
     "suggestions": {
       "description": "The best remaining candidates, ranked, with a short reason each.",
@@ -37,6 +61,26 @@
         }
       }
     },
+    "alternatives": {
+      "description": "Staff at the school who teach nothing in part or all of the shift's time, best first. Merged groups and other schools come later.",
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "title": "InternalAlternative",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["staffId", "freeLessons", "allLessons"],
+        "properties": {
+          "staffId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+          "freeLessons": {
+            "description": "How many of the shift's lessons the person is free for.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "allLessons": { "type": "boolean" }
+        }
+      }
+    },
     "createdAt": { "$ref": "common.schema.json#/$defs/Instant" },
     "resolvedAt": {
       "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }]
@@ -45,13 +89,13 @@
       "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
     },
     "resolution": {
-      "description": "How it was solved, counted in the statistics. Null while open.",
+      "description": "How it was solved, counted in the statistics. manual_assignment: admin assigned a substitute. new_wave: admin sent a new, wider wave. internal_staff, merged_groups, other_internal: solved inside the school, the shift becomes unfilled. withdrawn: the absence was withdrawn. Null while open.",
       "anyOf": [
         {
           "title": "EscalationResolution",
           "type": "string",
           "enum": [
-            "manual_assignment", "internal_staff", "merged_groups",
+            "manual_assignment", "new_wave", "internal_staff", "merged_groups",
             "other_internal", "withdrawn"
           ]
         },

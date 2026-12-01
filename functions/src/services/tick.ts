@@ -6,16 +6,17 @@ import { planTick, type TickPlan } from "../domain/tick_plan";
 import type { Decision } from "../generated/types";
 import { confirmClaim } from "./answers";
 import { type DispatchDeps, type DispatchSummary, dispatchSchool } from "./dispatch";
+import { type AlertSummary, alertEscalations, escalateShift } from "./escalation";
 import { runMatching } from "./run_matching";
-import { transitionOffer, transitionShift } from "./transition";
 
 // The tick (decisions/0012). Cloud Scheduler runs it every minute; in the
 // emulator, `npm run tick` runs one. For each school:
 //   1. read the open shifts, their latest waves and their claims
 //   2. ask planTick (domain/tick_plan.ts) what should happen now
-//   3. escalate, confirm, and run the waves that are due, in that order, so
-//      an escalated shift never gets one more wave
+//   3. escalate (with the decision package), confirm, and run the waves that
+//      are due, in that order, so an escalated shift never gets one more wave
 //   4. send what is due (step 8): new offers, and SMS after unopened push
+//   5. alert the admins about open escalations (step 8B, services/escalation.ts)
 // One school failing is logged and does not stop the others.
 
 /** The tick also sends, so it needs the gateways (services/dispatch.ts). */
@@ -24,6 +25,8 @@ export type TickDeps = DispatchDeps;
 export interface TickSummary extends TickPlan {
   schoolId: string;
   dispatched: DispatchSummary;
+  /** Alerts to the admins about open escalations (step 8B). */
+  alerted: AlertSummary;
 }
 
 /** Firestore allows at most 30 values in an "in" filter. */
@@ -89,33 +92,8 @@ export async function tickSchool(deps: TickDeps, schoolId: string): Promise<Tick
     await runMatching(deps, schoolId, { actor: "system", actorId: null }, due);
   }
   const dispatched = await dispatchSchool(deps, school, config);
-  return { schoolId, ...plan, dispatched };
-}
-
-/**
- * The deadline has passed: offering -> escalated, and the open offers close
- * (sent ones expire, queued ones are withdrawn). The escalation itself, a
- * message to the school with a ranked list, comes in step 8B.
- */
-export async function escalateShift(deps: Pick<TickDeps, "db" | "clock">, shiftId: string): Promise<boolean> {
-  const { db, clock } = deps;
-  return db.runTransaction(async (tx) => {
-    const now = clock.now().toISOString();
-    const shift = await readDoc("shift", docRef(db, "shift", shiftId), tx);
-    if (shift === null || shift.data.status !== "offering") {
-      return false;
-    }
-    const open = await readQuery(
-      "offer",
-      collection(db, "offer").where("shiftId", "==", shiftId).where("status", "in", ["queued", "sent"]),
-      tx,
-    );
-    transitionShift(tx, db, shift, { to: "escalated", actor: "system", actorId: null, offerId: null, cause: "deadline" }, now);
-    for (const offer of open) {
-      transitionOffer(tx, db, offer, { to: offer.data.status === "sent" ? "expired" : "withdrawn" });
-    }
-    return true;
-  });
+  const alerted = await alertEscalations(deps, school, config);
+  return { schoolId, ...plan, dispatched, alerted };
 }
 
 /** callResults older than a day are only needed for retries, which never come that late (decisions/0009). */

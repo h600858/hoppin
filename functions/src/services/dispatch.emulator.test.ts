@@ -119,7 +119,7 @@ describe("sending wave 1", () => {
     });
     expect(await messageOf(withApp.id, "sms")).toBeNull();
     expect(gateways.push_sent).toHaveLength(1);
-    expect(gateways.push_sent[0]!.data).toEqual({ kind: "offer", offerId: withApp.id });
+    expect(gateways.push_sent[0]!.data).toEqual({ kind: "offer", offerId: withApp.id, shiftId: SHIFT });
 
     for (const offer of smsOnly) {
       const sms = (await messageOf(offer.id, "sms"))!;

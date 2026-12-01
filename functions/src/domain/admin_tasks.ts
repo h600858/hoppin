@@ -82,6 +82,35 @@ const SUGGESTIONS: Readonly<Record<AdminTaskKind, readonly SuggestedAction[]>> =
       description: "Slår av utsending for skolen til noen slår den på igjen. Bruk dette hvis du tror noe er galt.",
     },
   ],
+  escalation: [
+    {
+      action: "assign_manually",
+      title: "Tildel en vikar du har snakket med",
+      description: "Velg en av forslagene, eller en annen vikar du har ringt. Politiattest og de andre harde kravene sjekkes som vanlig.",
+    },
+    {
+      action: "send_new_wave",
+      title: "Send en ny, bredere bølge",
+      description: "Spør dobbelt så mange som sist, med ny frist. De som har sagt nei, blir ikke spurt igjen.",
+    },
+    {
+      action: "resolve_internally",
+      title: "Løst internt",
+      description: "En ansatt tar timene, eller grupper slås sammen. Velg hvordan, så telles det riktig.",
+    },
+  ],
+  delivery_failures: [
+    {
+      action: "check_number",
+      title: "Sjekk telefonnummeret",
+      description: "De siste SMS-ene til vikaren kom ikke fram. Ring vikaren og rett nummeret i profilen.",
+    },
+    {
+      action: "pause_substitute",
+      title: "Sett vikaren på pause",
+      description: "Vikaren får ingen forespørsler før nummeret er rettet.",
+    },
+  ],
   message_blocked: [
     {
       action: "contact_substitute",

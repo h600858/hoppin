@@ -7,7 +7,7 @@ import type {
   Substitute,
 } from "../generated/types";
 import { type MatchingInput, type MatchingResult, offerReasons } from "../matching";
-import { decisionId, offerId, runId } from "./ids";
+import { decisionId, offerId, reofferId, runId } from "./ids";
 import { firstDispatchAt, type QuietHours } from "./quiet_hours";
 import type { ShiftChange } from "./transitions";
 
@@ -29,6 +29,12 @@ export interface RunContext {
   actorId: string | null;
   /** The school's quiet hours. The deadline counts from the first moment messages may go out. */
   quietHours: QuietHours;
+  /**
+   * Everyone who has had an offer on each shift before. Someone asked again
+   * (a new wave from an escalation, step 8B) gets an offer with its own ID,
+   * so the first offer stays as it was.
+   */
+  previouslyOffered?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface ShiftPlan {
@@ -106,7 +112,11 @@ export function planMatchingWrites(
           expiresAt: deadlineAt,
           respondedAt: null,
         };
-        return { id: offerId(shiftResult.shiftId, c.substituteId), data: offer };
+        const askedBefore = context.previouslyOffered?.[shiftResult.shiftId]?.includes(c.substituteId) ?? false;
+        const id = askedBefore
+          ? reofferId(shiftResult.shiftId, c.substituteId, shiftResult.wave)
+          : offerId(shiftResult.shiftId, c.substituteId);
+        return { id, data: offer };
       });
 
     // Also with no offers: the shift then waits for the next wave, or

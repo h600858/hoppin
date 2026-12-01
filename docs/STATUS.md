@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-11-30 (steg 8A)
+Sist oppdatert: 2026-12-01 (steg 8B)
 
 ## Gjort
 
@@ -134,8 +134,7 @@ alle emulatortester grønne.
 - **7.5 Tester:** en hel morgen på Bjørkelia med batchvindu, stilletid, bølge 2, ja,
   bekreftelse og eskalering. Alle tester grønne hos Eirik.
 
-**Steg 8A: Utsending** er skrevet (decisions/0013), men venter på to funksjoner
-Eirik skriver inn (se neste steg).
+**Steg 8A: Utsending** er ferdig (decisions/0013).
 
 - **8A.1 Skjema:** nye samlinger `messages` (hver push og SMS, med tekst og status),
   `pushTokens` (enheter, FID eller token) og `shortLinks` (koden i svarlenken). Nye
@@ -156,17 +155,49 @@ Eirik skriver inn (se neste steg).
   regel 11-stopp, kjørt mot minnedatabasen (81 av 81 grønne). Regeltester for de
   nye samlingene. `npm run messages` viser meldingene i emulatoren.
 
+**Steg 8B: Eskalering** er skrevet (decisions/0014), men venter på to funksjoner
+Eirik skriver inn (se neste steg).
+
+- **8B.1 Skjema og statusmaskin:** `escalations` har `asked` og `alternatives`, og
+  `resolution` har `new_wave`. `adminTasks` har `escalationId` og typene `escalation`
+  og `delivery_failures`. `messages` har typene `escalation` og `assigned`. Nye
+  overganger `escalated` til `offering` og til `withdrawn`, i TypeScript, Dart og
+  fixturen. Callables `assignManually`, `sendNewWave` og `resolveEscalation`.
+- **8B.2 Pakken:** `buildEscalation` i `src/domain/escalation_package.ts` (hvem som ble
+  spurt, og topp fem), `internalAlternatives` i `src/domain/internal_alternatives.ts`,
+  og `escalateShift` i `src/services/escalation.ts`, som skriver pakken og oppgaven i
+  samme transaksjon som eskaleringen.
+- **8B.3 Varsel:** `planEscalationAlerts` i `src/domain/escalation_alerts.ts`, og
+  `alertEscalations` i tikket. Push til alle med en gang, SMS etter to minutter.
+- **8B.4 Handlingene:** manuell tildeling med `decideManualAssignment` i
+  `src/domain/manual_assignment.ts` og bekreftelse til vikaren, ny bølge med dobbel
+  størrelse og egne tilbud til dem som ikke svarte, løst internt, og trukket fravær.
+- **8B.5 Leveringsrapporter:** webhooken `smsDeliveryReport` med delt hemmelighet, og
+  `delivery_failures` etter tre mislykkede SMS på rad.
+- **8B.6 Tester:** en morgen der ingen sier ja, med pakke, varsel, alle handlingene og
+  trukket fravær, og leveringsrapporter, kjørt mot minnedatabasen (104 av 104 grønne).
+
 ## Neste steg
 
-1. Eirik skriver inn `offerSms` og `planDispatch`. Til da er testene for SMS-teksten,
-   utsendingen og den nye delen av tikk-testen røde.
+1. Eirik skriver inn `buildEscalation` og `decideManualAssignment`. Til da er testene
+   for dem og de fleste eskaleringstestene røde.
 2. Kjør alle tester: `npm test`, `npm run test:emulator:ci`, og `dart test` i
-   `packages/domain` (to nye oppgavetyper i `AdminTaskKind`).
-3. **Steg 8B:** eskalering med beslutningspakke og topp fem forslag, oppgavetypen
-   `escalation` i admin-innboksen, varsel til administratorene, handlingene (tildel,
-   ny bølge, løst internt) og webhook for leveringsrapporter.
+   `packages/domain` (nye felt i `Escalation` og `AdminTask`, ny enum
+   `EscalationAnswer`, nye overganger).
+3. **Steg 9:** vikarappen, med `firebase_messaging` (godkjent), registrering av enheten,
+   push med knapper, og åpnet melding som stopper SMS-reserven.
 
 ## Prøv selv i emulatoren
+
+**Eskalering (steg 8B):**
+
+1. Gjør som under til tilbudene er sendt 06:30, og svar nei på ett av dem via lenken.
+2. `npm run clock -- 2026-11-19T07:00` og `npm run tick`: oppdraget eskaleres. Se
+   pakken i `escalations` og oppgaven i `adminTasks` i Emulator UI.
+3. `npm run messages`: SMS til rektor og inspektøren (ingen av de ansatte har appen i
+   emulatoren, så begge får SMS).
+4. Handlingene får knapper i steg 11. Til da viser
+   `src/services/escalation.emulator.test.ts` dem.
 
 **Meldinger og svarlenken (steg 8A):**
 
@@ -217,15 +248,19 @@ Eirik skriver inn (se neste steg).
 
 ## Kjente problemer
 
-- **Emulatortestene og Dart-endringen for steg 8A er ikke kjørt** mot den ekte
+- **Emulatortestene og Dart-endringene for steg 8B er ikke kjørt** mot den ekte
   emulatoren i miljøet de ble skrevet i, bare mot minnedatabasen. Kjør alt før commit.
 - Bekreftelse, bølger og utsending skjer med tikket, altså opptil ett minutt etter tiden.
-- Eskalering setter bare status. Varsel og rangert liste kommer i steg 8B.
+- Varselet om eskalering har ingen lenke før skjermen i admin-web finnes (steg 11).
+- Bekreftelsen til en vikar som er tildelt manuelt, sendes ikke i stilletiden.
+- Interne alternativer bygger bare på timeplanen. Møter, inspeksjon og planleggingstid
+  vet systemet ikke om.
+- Oppgaven `delivery_failures` lages én gang per vikar. Er den lukket, kommer den ikke
+  igjen før noen sletter den.
 - Ingen SMS-leverandør ennå: SMS går til loggen også i ekte prosjekter til steg 12.
 - En melding som blir stående `pending` etter et krasj, sendes ikke på nytt.
 - Beskjed om at oppdraget er tatt eller avlyst, sendes ikke i stilletiden, og aldri
   hvis vikaren ikke har appen.
-- Leveringsrapporter og flagging av vikarer med gjentatte leveringsfeil kommer i 8B.
 - Svarsiden har ingen grense for antall forsøk. Koden har omtrent 8 * 10^13 mulige
   verdier, så gjetting er håpløst, men en grense per IP bør vurderes før pilot.
 - Firestore-reglene kan ikke sjekke innholdet i lister. En vikar kan lagre ugyldige

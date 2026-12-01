@@ -15,6 +15,7 @@ class AdminTask {
     required this.shiftId,
     required this.staffId,
     required this.substituteId,
+    required this.escalationId,
     required this.createdAt,
     required this.resolvedAt,
     required this.resolvedBy,
@@ -32,6 +33,7 @@ class AdminTask {
       shiftId: r.documentIdOrNull('shiftId'),
       staffId: r.documentIdOrNull('staffId'),
       substituteId: r.documentIdOrNull('substituteId'),
+      escalationId: r.documentIdOrNull('escalationId'),
       createdAt: r.instant('createdAt'),
       resolvedAt: r.instantOrNull('resolvedAt'),
       resolvedBy: r.documentIdOrNull('resolvedBy'),
@@ -46,6 +48,9 @@ class AdminTask {
   final String? shiftId;
   final String? staffId;
   final String? substituteId;
+
+  /// The escalations document, for kind escalation.
+  final String? escalationId;
   final DateTime createdAt;
   final DateTime? resolvedAt;
 
@@ -61,6 +66,7 @@ class AdminTask {
     'shiftId': shiftId,
     'staffId': staffId,
     'substituteId': substituteId,
+    'escalationId': escalationId,
     'createdAt': createdAt,
     'resolvedAt': resolvedAt,
     'resolvedBy': resolvedBy,

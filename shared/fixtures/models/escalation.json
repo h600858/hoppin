@@ -8,6 +8,29 @@
       "notifiedStaffIds": [
         "staff-rektor"
       ],
+      "asked": [
+        {
+          "substituteId": "sub-kari",
+          "wave": 1,
+          "sentAt": "2026-11-19T05:30:00.000Z",
+          "answer": "declined",
+          "respondedAt": "2026-11-19T05:34:00.000Z"
+        },
+        {
+          "substituteId": "sub-ola",
+          "wave": 1,
+          "sentAt": "2026-11-19T05:30:00.000Z",
+          "answer": "no_answer",
+          "respondedAt": null
+        },
+        {
+          "substituteId": "sub-nina",
+          "wave": 2,
+          "sentAt": "2026-11-19T05:35:00.000Z",
+          "answer": "undone",
+          "respondedAt": "2026-11-19T05:36:10.000Z"
+        }
+      ],
       "suggestions": [
         {
           "substituteId": "sub-per",
@@ -20,6 +43,13 @@
           "rank": 2,
           "score": 55,
           "reason": "Kjenner trinnet, ledig hele dagen"
+        }
+      ],
+      "alternatives": [
+        {
+          "staffId": "staff-6b",
+          "freeLessons": 2,
+          "allLessons": false
         }
       ],
       "createdAt": "2026-11-19T06:45:00.000Z",
@@ -35,6 +65,29 @@
       "notifiedStaffIds": [
         "staff-rektor"
       ],
+      "asked": [
+        {
+          "substituteId": "sub-kari",
+          "wave": 1,
+          "sentAt": "2026-11-19T05:30:00.000Z",
+          "answer": "declined",
+          "respondedAt": "2026-11-19T05:34:00.000Z"
+        },
+        {
+          "substituteId": "sub-ola",
+          "wave": 1,
+          "sentAt": "2026-11-19T05:30:00.000Z",
+          "answer": "no_answer",
+          "respondedAt": null
+        },
+        {
+          "substituteId": "sub-nina",
+          "wave": 2,
+          "sentAt": "2026-11-19T05:35:00.000Z",
+          "answer": "undone",
+          "respondedAt": "2026-11-19T05:36:10.000Z"
+        }
+      ],
       "suggestions": [
         {
           "substituteId": "sub-per",
@@ -49,41 +102,34 @@
           "reason": "Kjenner trinnet, ledig hele dagen"
         }
       ],
+      "alternatives": [
+        {
+          "staffId": "staff-6b",
+          "freeLessons": 2,
+          "allLessons": false
+        }
+      ],
       "createdAt": "2026-11-19T06:45:00.000Z",
       "resolvedAt": "2026-11-19T06:52:00.000Z",
       "resolvedBy": "staff-rektor",
       "resolution": "internal_staff"
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "shiftId": "shift-001",
+      "decisionId": "dec-003",
+      "notifiedStaffIds": [],
+      "asked": [],
+      "suggestions": [],
+      "alternatives": [],
+      "createdAt": "2026-11-19T06:45:00.000Z",
+      "resolvedAt": "2026-11-19T06:50:00.000Z",
+      "resolvedBy": "staff-rektor",
+      "resolution": "new_wave"
     }
   ],
   "invalid": [
-    {
-      "why": "someone must be notified",
-      "doc": {
-        "tenantId": "bergen",
-        "schoolId": "bjorkelia",
-        "shiftId": "shift-001",
-        "decisionId": "dec-003",
-        "notifiedStaffIds": [],
-        "suggestions": [
-          {
-            "substituteId": "sub-per",
-            "rank": 1,
-            "score": 61,
-            "reason": "Har hatt 7B ni ganger i vår, men svarer sjelden før 08"
-          },
-          {
-            "substituteId": "sub-lise",
-            "rank": 2,
-            "score": 55,
-            "reason": "Kjenner trinnet, ledig hele dagen"
-          }
-        ],
-        "createdAt": "2026-11-19T06:45:00.000Z",
-        "resolvedAt": null,
-        "resolvedBy": null,
-        "resolution": null
-      }
-    },
     {
       "why": "at most five suggestions",
       "doc": {
@@ -93,6 +139,29 @@
         "decisionId": "dec-003",
         "notifiedStaffIds": [
           "staff-rektor"
+        ],
+        "asked": [
+          {
+            "substituteId": "sub-kari",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "declined",
+            "respondedAt": "2026-11-19T05:34:00.000Z"
+          },
+          {
+            "substituteId": "sub-ola",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "no_answer",
+            "respondedAt": null
+          },
+          {
+            "substituteId": "sub-nina",
+            "wave": 2,
+            "sentAt": "2026-11-19T05:35:00.000Z",
+            "answer": "undone",
+            "respondedAt": "2026-11-19T05:36:10.000Z"
+          }
         ],
         "suggestions": [
           {
@@ -132,6 +201,13 @@
             "reason": "Har hatt 7B ni ganger i vår, men svarer sjelden før 08"
           }
         ],
+        "alternatives": [
+          {
+            "staffId": "staff-6b",
+            "freeLessons": 2,
+            "allLessons": false
+          }
+        ],
         "createdAt": "2026-11-19T06:45:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null,
@@ -140,6 +216,172 @@
     },
     {
       "why": "unknown resolution",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "shiftId": "shift-001",
+        "decisionId": "dec-003",
+        "notifiedStaffIds": [
+          "staff-rektor"
+        ],
+        "asked": [
+          {
+            "substituteId": "sub-kari",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "declined",
+            "respondedAt": "2026-11-19T05:34:00.000Z"
+          },
+          {
+            "substituteId": "sub-ola",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "no_answer",
+            "respondedAt": null
+          },
+          {
+            "substituteId": "sub-nina",
+            "wave": 2,
+            "sentAt": "2026-11-19T05:35:00.000Z",
+            "answer": "undone",
+            "respondedAt": "2026-11-19T05:36:10.000Z"
+          }
+        ],
+        "suggestions": [
+          {
+            "substituteId": "sub-per",
+            "rank": 1,
+            "score": 61,
+            "reason": "Har hatt 7B ni ganger i vår, men svarer sjelden før 08"
+          },
+          {
+            "substituteId": "sub-lise",
+            "rank": 2,
+            "score": 55,
+            "reason": "Kjenner trinnet, ledig hele dagen"
+          }
+        ],
+        "alternatives": [
+          {
+            "staffId": "staff-6b",
+            "freeLessons": 2,
+            "allLessons": false
+          }
+        ],
+        "createdAt": "2026-11-19T06:45:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null,
+        "resolution": "fikset"
+      }
+    },
+    {
+      "why": "unknown answer",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "shiftId": "shift-001",
+        "decisionId": "dec-003",
+        "notifiedStaffIds": [
+          "staff-rektor"
+        ],
+        "asked": [
+          {
+            "substituteId": "sub-kari",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "maybe",
+            "respondedAt": "2026-11-19T05:34:00.000Z"
+          }
+        ],
+        "suggestions": [
+          {
+            "substituteId": "sub-per",
+            "rank": 1,
+            "score": 61,
+            "reason": "Har hatt 7B ni ganger i vår, men svarer sjelden før 08"
+          },
+          {
+            "substituteId": "sub-lise",
+            "rank": 2,
+            "score": 55,
+            "reason": "Kjenner trinnet, ledig hele dagen"
+          }
+        ],
+        "alternatives": [
+          {
+            "staffId": "staff-6b",
+            "freeLessons": 2,
+            "allLessons": false
+          }
+        ],
+        "createdAt": "2026-11-19T06:45:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null,
+        "resolution": null
+      }
+    },
+    {
+      "why": "an alternative is free for at least one lesson",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "shiftId": "shift-001",
+        "decisionId": "dec-003",
+        "notifiedStaffIds": [
+          "staff-rektor"
+        ],
+        "asked": [
+          {
+            "substituteId": "sub-kari",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "declined",
+            "respondedAt": "2026-11-19T05:34:00.000Z"
+          },
+          {
+            "substituteId": "sub-ola",
+            "wave": 1,
+            "sentAt": "2026-11-19T05:30:00.000Z",
+            "answer": "no_answer",
+            "respondedAt": null
+          },
+          {
+            "substituteId": "sub-nina",
+            "wave": 2,
+            "sentAt": "2026-11-19T05:35:00.000Z",
+            "answer": "undone",
+            "respondedAt": "2026-11-19T05:36:10.000Z"
+          }
+        ],
+        "suggestions": [
+          {
+            "substituteId": "sub-per",
+            "rank": 1,
+            "score": 61,
+            "reason": "Har hatt 7B ni ganger i vår, men svarer sjelden før 08"
+          },
+          {
+            "substituteId": "sub-lise",
+            "rank": 2,
+            "score": 55,
+            "reason": "Kjenner trinnet, ledig hele dagen"
+          }
+        ],
+        "alternatives": [
+          {
+            "staffId": "staff-6b",
+            "freeLessons": 0,
+            "allLessons": false
+          }
+        ],
+        "createdAt": "2026-11-19T06:45:00.000Z",
+        "resolvedAt": null,
+        "resolvedBy": null,
+        "resolution": null
+      }
+    },
+    {
+      "why": "who was asked is part of the package",
       "doc": {
         "tenantId": "bergen",
         "schoolId": "bjorkelia",
@@ -162,10 +404,17 @@
             "reason": "Kjenner trinnet, ledig hele dagen"
           }
         ],
+        "alternatives": [
+          {
+            "staffId": "staff-6b",
+            "freeLessons": 2,
+            "allLessons": false
+          }
+        ],
         "createdAt": "2026-11-19T06:45:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null,
-        "resolution": "fikset"
+        "resolution": null
       }
     }
   ]

@@ -1,6 +1,7 @@
 import type { Instant, Lesson, Role, Subject } from "../generated/types";
 import { isoWeekday, localDateOf } from "../domain/local_day";
 import { localMinutesOf } from "../domain/quiet_hours";
+import { toGsm7 } from "./gsm7";
 
 // The building blocks of every outgoing message, from fixed templates (rule 2,
 // no language model). Pure, so each text is tested to the character.
@@ -140,4 +141,69 @@ export function offerClosedPush(facts: Pick<OfferTextFacts, "startsAt" | "timeZo
   return reason === "taken"
     ? { title: `Oppdraget ${day} er tatt`, body: "En annen vikar rakk det først. Takk likevel!" }
     : { title: `Oppdraget ${day} er avlyst`, body: "Skolen trenger ikke vikar likevel. Takk for at du var klar!" };
+}
+
+// ---------------------------------------------------------------------------
+// Escalation and manual assignment (step 8B)
+
+/** What the shift is, short: the classes, or the role when there are none. */
+function shortWhat(facts: Pick<OfferTextFacts, "role" | "lessons">): string {
+  const classes = classNames(facts.lessons).join("/");
+  return classes !== "" ? classes : ROLE_LABELS[facts.role];
+}
+
+const ROLE_LABELS: Readonly<Record<Role, string>> = { laerer: "undervisning", assistent: "assistent", sfo: "SFO" };
+
+/** "vikar", "assistentvikar", "SFO-vikar", in the middle of a sentence. */
+const ROLE_NOUNS: Readonly<Record<Role, string>> = { laerer: "vikar", assistent: "assistentvikar", sfo: "SFO-vikar" };
+
+export interface EscalationCounts {
+  /** Substitutes who got the offer. */
+  asked: number;
+  /** Suggestions in the package. */
+  suggestions: number;
+}
+
+function waitingLine(counts: EscalationCounts): string {
+  const asked = `${counts.asked} spurt, ingen ja.`;
+  return counts.suggestions > 0
+    ? `${asked} ${counts.suggestions} forslag venter i Innhopp.`
+    : `${asked} Ingen flere kandidater. Se Innhopp.`;
+}
+
+/**
+ * The push to the admins when the deadline has passed (plan 7.7):
+ * "Ingen vikar ennå: 5A tor 19.11" and "08:30–14:00. 3 spurt, ingen ja.
+ * 5 forslag venter i Innhopp." Never who is away (rule 11).
+ */
+export function escalationPush(facts: OfferTextFacts, counts: EscalationCounts): PushText {
+  const { timeZone } = facts;
+  return {
+    title: `Ingen vikar ennå: ${shortWhat(facts)} ${shortDate(facts.startsAt, timeZone)}`,
+    body: `${clockTime(facts.startsAt, timeZone)}–${clockTime(facts.endsAt, timeZone)}. ${waitingLine(counts)}`,
+  };
+}
+
+/** The same as SMS, in GSM-7. No link until the admin screen exists (step 11). */
+export function escalationSms(facts: OfferTextFacts, counts: EscalationCounts): string {
+  const { timeZone } = facts;
+  return toGsm7(
+    `Innhopp: ingen vikar ennå for ${shortWhat(facts)} ${shortDate(facts.startsAt, timeZone)} kl ${clockTime(facts.startsAt, timeZone)}-${clockTime(facts.endsAt, timeZone)}. ${waitingLine(counts)}`,
+  );
+}
+
+/** To the substitute an admin assigned: a confirmation of what they agreed on the phone. */
+export function assignedPush(facts: OfferTextFacts): PushText {
+  const { timeZone } = facts;
+  return {
+    title: `Du er satt opp som ${ROLE_NOUNS[facts.role]}`,
+    body: `${shortDate(facts.startsAt, timeZone)} kl ${clockTime(facts.startsAt, timeZone)}–${clockTime(facts.endsAt, timeZone)}, ${shortWhat(facts)}, ${facts.schoolName}.`,
+  };
+}
+
+export function assignedSms(facts: OfferTextFacts): string {
+  const { timeZone } = facts;
+  return toGsm7(
+    `Du er satt opp som ${ROLE_NOUNS[facts.role]} ${shortDate(facts.startsAt, timeZone)} kl ${clockTime(facts.startsAt, timeZone)}-${clockTime(facts.endsAt, timeZone)}, ${shortWhat(facts)}, ${facts.schoolName}. Ta kontakt med skolen om noe ikke stemmer.`,
+  );
 }

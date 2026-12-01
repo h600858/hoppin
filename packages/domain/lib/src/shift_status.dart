@@ -36,9 +36,13 @@ enum ShiftStatus implements WireEnum {
       ShiftStatus.cancelled,
     },
     ShiftStatus.confirmed => const {ShiftStatus.completed},
+    // offering: a new wave from the escalation. withdrawn: the absence was
+    // withdrawn (step 8B).
     ShiftStatus.escalated => const {
+      ShiftStatus.offering,
       ShiftStatus.manuallyAssigned,
       ShiftStatus.unfilled,
+      ShiftStatus.withdrawn,
     },
     ShiftStatus.completed ||
     ShiftStatus.cancelled ||

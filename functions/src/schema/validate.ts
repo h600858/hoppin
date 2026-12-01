@@ -4,6 +4,12 @@ import { schemas } from "../generated/schemas";
 import type {
   Absence,
   AdminTask,
+  AssignManuallyRequest,
+  AssignManuallyResponse,
+  ResolveEscalationRequest,
+  ResolveEscalationResponse,
+  SendNewWaveRequest,
+  SendNewWaveResponse,
   Assignment,
   AuthClaims,
   Availability,
@@ -83,6 +89,12 @@ export interface CallableTypes {
   LinkAccountResponse: LinkAccountResponse;
   RegisterPushTokenRequest: RegisterPushTokenRequest;
   RegisterPushTokenResponse: RegisterPushTokenResponse;
+  AssignManuallyRequest: AssignManuallyRequest;
+  AssignManuallyResponse: AssignManuallyResponse;
+  SendNewWaveRequest: SendNewWaveRequest;
+  SendNewWaveResponse: SendNewWaveResponse;
+  ResolveEscalationRequest: ResolveEscalationRequest;
+  ResolveEscalationResponse: ResolveEscalationResponse;
 }
 
 export type CallableDefinition = keyof CallableTypes;

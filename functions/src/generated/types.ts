@@ -9,6 +9,17 @@ export type ClaimShiftResponse = ClaimShiftAccepted | ClaimShiftRejected;
  * Point in time, UTC, ISO 8601. Stored as Firestore Timestamp.
  */
 export type Instant = string;
+export type ManualAssignmentRefusal =
+  | "not_escalated"
+  | "ended"
+  | "not_in_pool"
+  | "police_certificate"
+  | "inactive"
+  | "role"
+  | "time_collision"
+  | "class_block"
+  | "working_time_limit"
+  | "formal_competence";
 /**
  * After ok, the app must refresh the ID token to get the new claims.
  */
@@ -81,8 +92,12 @@ export type HardFilterName =
   | "formal_competence"
   | "already_asked"
   | "open_offer";
+/**
+ * declined: said no. undone: said yes, then undid it. no_answer: never answered before the deadline.
+ */
+export type EscalationAnswer = "declined" | "undone" | "no_answer";
 export type EscalationResolution =
-  "manual_assignment" | "internal_staff" | "merged_groups" | "other_internal" | "withdrawn";
+  "manual_assignment" | "new_wave" | "internal_staff" | "merged_groups" | "other_internal" | "withdrawn";
 
 export interface AllSchemas {
   ClaimShiftRequest?: ClaimShiftRequest;
@@ -97,6 +112,12 @@ export interface AllSchemas {
   RunMatchingNowResponse?: RunMatchingNowResponse;
   RegisterPushTokenRequest?: RegisterPushTokenRequest;
   RegisterPushTokenResponse?: RegisterPushTokenResponse;
+  AssignManuallyRequest?: AssignManuallyRequest;
+  AssignManuallyResponse?: AssignManuallyResponse;
+  SendNewWaveRequest?: SendNewWaveRequest;
+  SendNewWaveResponse?: SendNewWaveResponse;
+  ResolveEscalationRequest?: ResolveEscalationRequest;
+  ResolveEscalationResponse?: ResolveEscalationResponse;
   LinkAccountRequest?: LinkAccountRequest;
   LinkAccountResponse?: LinkAccountResponse;
   DocumentId?: DocumentId;
@@ -204,6 +225,49 @@ export interface RegisterPushTokenResponse {
   ok: true;
 }
 /**
+ * An admin gives an escalated shift to a substitute she has talked to (plan 7.7). The hard filters still apply, except already asked and open offer. The police certificate always applies.
+ */
+export interface AssignManuallyRequest {
+  shiftId: DocumentId;
+  substituteId: DocumentId;
+}
+export interface AssignManuallyResponse {
+  assigned: boolean;
+  /**
+   * Why not, when assigned is false: the shift is no longer escalated or has ended, the substitute is not in the school's pool, or the hard filter that stopped it.
+   */
+  refusal: ManualAssignmentRefusal | null;
+}
+/**
+ * An admin sends a new, wider wave for an escalated shift: twice the wave size for the urgency now, with a new deadline. Those who said no are not asked again.
+ */
+export interface SendNewWaveRequest {
+  shiftId: DocumentId;
+}
+export interface SendNewWaveResponse {
+  /**
+   * False when the shift was no longer escalated.
+   */
+  sent: boolean;
+  /**
+   * Offers in the new wave. They go out with the next tick.
+   */
+  offers: number;
+}
+/**
+ * An admin marks an escalated shift as solved inside the school. The shift becomes unfilled, and the category is counted in the statistics.
+ */
+export interface ResolveEscalationRequest {
+  shiftId: DocumentId;
+  resolution: "internal_staff" | "merged_groups" | "other_internal";
+}
+export interface ResolveEscalationResponse {
+  /**
+   * False when the shift was no longer escalated.
+   */
+  resolved: boolean;
+}
+/**
  * Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).
  */
 export interface LinkAccountRequest {}
@@ -267,20 +331,31 @@ export interface Absence {
   reportedBy: DocumentId;
 }
 /**
- * Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId, shiftId, staffId or substituteId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.
+ * Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId, shiftId, staffId, substituteId or escalationId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.
  */
 export interface AdminTask {
   tenantId: DocumentId;
   schoolId: DocumentId;
   /**
-   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer.
+   * long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer. escalation: the deadline passed with no substitute, escalationId points to the decision package (plan 7.7). delivery_failures: the last SMS messages to a substitute all failed, so her number may be wrong (plan 8.4).
    */
-  kind: "long_absence" | "withdrawn_with_assignment" | "ambiguous_login" | "sms_cap_reached" | "message_blocked";
+  kind:
+    | "long_absence"
+    | "withdrawn_with_assignment"
+    | "ambiguous_login"
+    | "sms_cap_reached"
+    | "message_blocked"
+    | "escalation"
+    | "delivery_failures";
   status: "open" | "done";
   absenceId: DocumentId | null;
   shiftId: DocumentId | null;
   staffId: DocumentId | null;
   substituteId: DocumentId | null;
+  /**
+   * The escalations document, for kind escalation. Null for the other kinds.
+   */
+  escalationId: DocumentId | null;
   createdAt: Instant;
   resolvedAt: Instant | null;
   /**
@@ -412,7 +487,7 @@ export interface DevClock {
   updatedAt: Instant;
 }
 /**
- * A shift handed to a person after the deadline (plan 7.7). Collection: escalations.
+ * A shift handed to a person after the deadline: the decision package (plan 7.7). Collection: escalations. Document ID is decisionId, the last wave before the deadline, so a shift that escalates again after a new wave gets a package of its own. An adminTask of kind escalation points here, so admin has one inbox.
  */
 export interface Escalation {
   tenantId: DocumentId;
@@ -420,22 +495,39 @@ export interface Escalation {
   shiftId: DocumentId;
   decisionId: DocumentId;
   /**
-   * @minItems 1
+   * Staff who get the alert: the school's escalationStaffIds, or its admins when that list is empty. Empty only when the school has neither.
    */
   notifiedStaffIds: DocumentId[];
+  /**
+   * Everyone who got the offer, in the order it went out, and what they answered. Also those who never answered.
+   */
+  asked: EscalationAsked[];
   /**
    * The best remaining candidates, ranked, with a short reason each.
    *
    * @maxItems 5
    */
   suggestions: EscalationSuggestion[];
+  /**
+   * Staff at the school who teach nothing in part or all of the shift's time, best first. Merged groups and other schools come later.
+   *
+   * @maxItems 5
+   */
+  alternatives: InternalAlternative[];
   createdAt: Instant;
   resolvedAt: Instant | null;
   resolvedBy: DocumentId | null;
   /**
-   * How it was solved, counted in the statistics. Null while open.
+   * How it was solved, counted in the statistics. manual_assignment: admin assigned a substitute. new_wave: admin sent a new, wider wave. internal_staff, merged_groups, other_internal: solved inside the school, the shift becomes unfilled. withdrawn: the absence was withdrawn. Null while open.
    */
   resolution: EscalationResolution | null;
+}
+export interface EscalationAsked {
+  substituteId: DocumentId;
+  wave: number;
+  sentAt: Instant;
+  answer: EscalationAnswer;
+  respondedAt: Instant | null;
 }
 export interface EscalationSuggestion {
   substituteId: DocumentId;
@@ -443,16 +535,24 @@ export interface EscalationSuggestion {
   score: number;
   reason: string;
 }
+export interface InternalAlternative {
+  staffId: DocumentId;
+  /**
+   * How many of the shift's lessons the person is free for.
+   */
+  freeLessons: number;
+  allLessons: boolean;
+}
 /**
- * One outgoing push or SMS, and what became of it (plan 8.4). Collection: messages. Document ID is {offerId}_{kind}_{channel}, so a message is never sent twice for the same offer. Written before the gateway is called (status pending) and updated with the result. Written and read only by functions. The text is stored, so the school can see exactly what was sent. It never holds the absent person's name, the reason or student data (rule 11).
+ * One outgoing push or SMS, and what became of it (plan 8.4). Collection: messages. Document ID is {subject}_{kind}_{channel}, where the subject is the offer, the assignment, or {escalationId}_{staffId}, so a message is never sent twice. Written before the gateway is called (status pending) and updated with the result. Written and read only by functions. The text is stored, so the school can see exactly what was sent. It never holds the absent person's name, the reason or student data (rule 11).
  */
 export interface Message {
   tenantId: DocumentId;
   schoolId: DocumentId;
   /**
-   * offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5).
+   * offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift.
    */
-  kind: "offer" | "offer_closed";
+  kind: "offer" | "offer_closed" | "escalation" | "assigned";
   channel: Channel;
   offerId: DocumentId | null;
   shiftId: DocumentId | null;

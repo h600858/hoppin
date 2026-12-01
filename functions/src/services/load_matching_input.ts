@@ -28,7 +28,28 @@ export interface LoadedRun {
   input: MatchingInput;
   /** Not part of the engine's input, but needed for the deadlines. */
   quietHours: SchoolConfig["quietHours"];
+  /** Everyone who has had an offer on each shift, in any status. A new offer to one of them needs its own ID (reofferId). */
+  previouslyOffered: Record<string, string[]>;
 }
+
+/** For the escalation work in step 8B. The tick and runMatchingNow use the defaults. */
+export interface LoadOptions {
+  /**
+   * Read the given shifts whatever their status and deadline: the escalation
+   * package ranks candidates for a shift past its deadline, and a manual
+   * assignment checks one for an escalated shift. Needs onlyShiftIds.
+   */
+  anyStatus?: boolean;
+  /**
+   * Who the already_asked filter keeps out. everyone (default): every offer.
+   * declined: only those who said no or undid a yes, so a new wave from an
+   * escalation asks again those who never answered. nobody: a manual
+   * assignment, where a phone call overrules it.
+   */
+  alreadyAsked?: "everyone" | "declined" | "nobody";
+}
+
+const SAID_NO: readonly string[] = ["declined", "undone"];
 
 /**
  * @param onlyShiftIds  When given, only these shifts get a wave. The tick
@@ -41,6 +62,7 @@ export async function loadMatchingInput(
   schoolId: string,
   now: string,
   onlyShiftIds?: readonly string[],
+  options: LoadOptions = {},
 ): Promise<LoadedRun | null> {
   const school = await readDoc("school", docRef(db, "school", schoolId));
   const config = await readDoc("schoolConfig", docRef(db, "schoolConfig", schoolId));
@@ -50,13 +72,19 @@ export async function loadMatchingInput(
   const tenantId = school.data.tenantId;
 
   // 1. Shifts to fill.
-  const open = await readQuery(
-    "shift",
-    collection(db, "shift").where("schoolId", "==", schoolId).where("status", "in", ["pending", "offering"]),
-  );
-  const shifts = open.filter(
-    (s) => isOpenForMatching(s.data, now) && (onlyShiftIds === undefined || onlyShiftIds.includes(s.id)),
-  );
+  const shifts =
+    options.anyStatus === true && onlyShiftIds !== undefined
+      ? (await readDocs(db, "shift", onlyShiftIds.map((id) => docRef(db, "shift", id)))).filter(
+          (s) => s.data.schoolId === schoolId,
+        )
+      : (
+          await readQuery(
+            "shift",
+            collection(db, "shift").where("schoolId", "==", schoolId).where("status", "in", ["pending", "offering"]),
+          )
+        ).filter(
+          (s) => isOpenForMatching(s.data, now) && (onlyShiftIds === undefined || onlyShiftIds.includes(s.id)),
+        );
   if (shifts.length === 0) {
     return null;
   }
@@ -66,13 +94,22 @@ export async function loadMatchingInput(
   const decisions = await queryIn(db, "decision", "shiftId", shiftIds);
   const offersOnShifts = await queryIn(db, "offer", "shiftId", shiftIds);
 
+  const offersOn = (shiftId: string) => offersOnShifts.filter((o) => o.data.shiftId === shiftId);
+  const keptOut = (shiftId: string): string[] => {
+    switch (options.alreadyAsked ?? "everyone") {
+      case "everyone":
+        return unique(offersOn(shiftId).map((o) => o.data.substituteId));
+      case "declined":
+        return unique(offersOn(shiftId).filter((o) => SAID_NO.includes(o.data.status)).map((o) => o.data.substituteId));
+      case "nobody":
+        return [];
+    }
+  };
   const toFill: ShiftToFill[] = shifts.map((s) => ({
     id: s.id,
     shift: s.data,
     wave: 1 + Math.max(0, ...decisions.filter((d) => d.data.shiftId === s.id).map((d) => d.data.wave)),
-    alreadyAskedSubstituteIds: unique(
-      offersOnShifts.filter((o) => o.data.shiftId === s.id).map((o) => o.data.substituteId),
-    ),
+    alreadyAskedSubstituteIds: keptOut(s.id),
   }));
 
   // 3. The candidate pool and their history.
@@ -150,6 +187,7 @@ export async function loadMatchingInput(
       candidates,
     },
     quietHours: config.data.quietHours,
+    previouslyOffered: Object.fromEntries(shifts.map((s) => [s.id, unique(offersOn(s.id).map((o) => o.data.substituteId))])),
   };
 }
 

@@ -326,5 +326,45 @@
   "RegisterPushTokenResponse": {
     "valid": [{ "ok": true }],
     "invalid": [{ "why": "registering never fails quietly", "doc": { "ok": false } }]
+  },
+  "AssignManuallyRequest": {
+    "valid": [{ "shiftId": "abs-001_2026-11-19_laerer", "substituteId": "sub-kari" }],
+    "invalid": [
+      { "why": "the substitute is required", "doc": { "shiftId": "abs-001_2026-11-19_laerer" } },
+      { "why": "the filters cannot be skipped from the request", "doc": { "shiftId": "s1", "substituteId": "sub-kari", "force": true } }
+    ]
+  },
+  "AssignManuallyResponse": {
+    "valid": [
+      { "assigned": true, "refusal": null },
+      { "assigned": false, "refusal": "police_certificate" },
+      { "assigned": false, "refusal": "not_escalated" }
+    ],
+    "invalid": [
+      { "why": "already asked never stops a manual assignment", "doc": { "assigned": false, "refusal": "already_asked" } },
+      { "why": "the refusal is always there", "doc": { "assigned": true } }
+    ]
+  },
+  "SendNewWaveRequest": {
+    "valid": [{ "shiftId": "abs-001_2026-11-19_laerer" }],
+    "invalid": [{ "why": "the wave size comes from the configuration", "doc": { "shiftId": "s1", "waveSize": 20 } }]
+  },
+  "SendNewWaveResponse": {
+    "valid": [{ "sent": true, "offers": 6 }, { "sent": false, "offers": 0 }],
+    "invalid": [{ "why": "offers is a count", "doc": { "sent": true, "offers": -1 } }]
+  },
+  "ResolveEscalationRequest": {
+    "valid": [
+      { "shiftId": "abs-001_2026-11-19_laerer", "resolution": "internal_staff" },
+      { "shiftId": "abs-001_2026-11-19_laerer", "resolution": "merged_groups" }
+    ],
+    "invalid": [
+      { "why": "a manual assignment has its own callable", "doc": { "shiftId": "s1", "resolution": "manual_assignment" } },
+      { "why": "the category is required", "doc": { "shiftId": "s1" } }
+    ]
+  },
+  "ResolveEscalationResponse": {
+    "valid": [{ "resolved": true }, { "resolved": false }],
+    "invalid": [{ "why": "resolved is a boolean", "doc": { "resolved": "yes" } }]
   }
 }

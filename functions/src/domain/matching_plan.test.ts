@@ -65,6 +65,18 @@ describe("planMatchingWrites", () => {
     expect(plan.shifts[0]!.decision.data.candidates[0]).toMatchObject({ substituteId: "sub-a", excludedBy: "inactive" });
   });
 
+  it("gives someone asked before on the shift an offer with its own ID (step 8B)", () => {
+    const matchingInput = input({
+      shifts: [toFill("s1", { wave: 3, shift: shift({ status: "offering", deadlineAt: "2026-11-19T05:20:00.000Z" }) })],
+      candidates: [candidate("sub-a"), candidate("sub-b")],
+    });
+    const plan = planMatchingWrites(matchingInput, match(matchingInput), {
+      ...CONTEXT,
+      previouslyOffered: { s1: ["sub-a"] },
+    });
+    expect(plan.shifts[0]!.offers.map((o) => o.id).sort()).toEqual(["s1_sub-a_w3", "s1_sub-b"]);
+  });
+
   it("gives every offer short Norwegian reasons from the engine", () => {
     const plan = planFor();
     const reasons = plan.shifts[0]!.offers[0]!.data.reasons;

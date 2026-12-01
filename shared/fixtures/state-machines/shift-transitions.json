@@ -13,7 +13,9 @@
     ["claimed", "offering"],
     ["claimed", "cancelled"],
     ["confirmed", "completed"],
+    ["escalated", "offering"],
     ["escalated", "manually_assigned"],
-    ["escalated", "unfilled"]
+    ["escalated", "unfilled"],
+    ["escalated", "withdrawn"]
   ]
 }

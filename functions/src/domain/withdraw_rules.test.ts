@@ -61,10 +61,17 @@ describe("decideWithdraw", () => {
     expect(decideWithdraw(ended)).toEqual({ kind: "withdraw", withdrawShiftIds: [], needAdminShiftIds: [] });
   });
 
-  it("leaves escalated and closed shifts alone", () => {
+  it("withdraws an escalated shift, so its escalation closes (step 8B)", () => {
+    expect(decideWithdraw(facts([["a", { status: "escalated" }]]))).toEqual({
+      kind: "withdraw",
+      withdrawShiftIds: ["a"],
+      needAdminShiftIds: [],
+    });
+  });
+
+  it("leaves closed shifts alone", () => {
     const decision = decideWithdraw(
       facts([
-        ["a", { status: "escalated" }],
         ["b", { status: "withdrawn" }],
         ["c", { status: "completed" }],
         ["d", { status: "unfilled" }],

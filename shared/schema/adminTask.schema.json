@@ -2,20 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schema.innhopp.no/adminTask.schema.json",
   "title": "AdminTask",
-  "description": "Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId, shiftId, staffId or substituteId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.",
+  "description": "Something a person at the school must decide, because the system should not (decisions/0010). New situations become new kinds. Collection: adminTasks. Document ID is {absenceId, shiftId, staffId, substituteId or escalationId}_{kind}, so the same situation never gives two tasks. Written by functions, read by the school's admin.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "tenantId", "schoolId", "kind", "status", "absenceId", "shiftId",
-    "staffId", "substituteId", "createdAt", "resolvedAt", "resolvedBy"
+    "staffId", "substituteId", "escalationId", "createdAt", "resolvedAt", "resolvedBy"
   ],
   "properties": {
     "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
     "schoolId": { "$ref": "common.schema.json#/$defs/DocumentId" },
     "kind": {
-      "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer.",
+      "description": "long_absence: an absence longer than the builder's limit, no shifts made. withdrawn_with_assignment: the absence was withdrawn, but a substitute already has a shift from it. ambiguous_login: a phone number belongs to more than one person or role, so the login was not linked. sms_cap_reached: the school's maxSmsPerDay stopped an SMS today, subject ID {schoolId}-{localDate}. message_blocked: an outgoing message failed the rule 11 check and was not sent, shiftId and substituteId name the offer. escalation: the deadline passed with no substitute, escalationId points to the decision package (plan 7.7). delivery_failures: the last SMS messages to a substitute all failed, so her number may be wrong (plan 8.4).",
       "type": "string",
-      "enum": ["long_absence", "withdrawn_with_assignment", "ambiguous_login", "sms_cap_reached", "message_blocked"]
+      "enum": [
+        "long_absence", "withdrawn_with_assignment", "ambiguous_login", "sms_cap_reached",
+        "message_blocked", "escalation", "delivery_failures"
+      ]
     },
     "status": { "type": "string", "enum": ["open", "done"] },
     "absenceId": {
@@ -28,6 +31,10 @@
       "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
     },
     "substituteId": {
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
+    },
+    "escalationId": {
+      "description": "The escalations document, for kind escalation. Null for the other kinds.",
       "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
     },
     "createdAt": { "$ref": "common.schema.json#/$defs/Instant" },

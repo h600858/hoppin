@@ -73,8 +73,9 @@ const IN_LIMIT = 30;
 
 const EMPTY: DispatchSummary = { sent: [], fallback: [], blocked: [], smsCapReached: false };
 
-export function messageId(offerId: string, kind: Message["kind"], channel: Channel): string {
-  return `${offerId}_${kind}_${channel}`;
+/** {subject}_{kind}_{channel}: the subject is the offer, the assignment, or {escalationId}_{staffId}. */
+export function messageId(subjectId: string, kind: Message["kind"], channel: Channel): string {
+  return `${subjectId}_${kind}_${channel}`;
 }
 
 /** Everything dispatch knows about one open offer. */
@@ -236,7 +237,7 @@ function textFacts(school: School, shift: Shift): OfferTextFacts {
 }
 
 /** What rule 11 forbids for this shift: the absent person's name and the absence comment. */
-async function guardFacts(db: Firestore, shift: Shift): Promise<{ names: string[]; phrases: (string | null)[] }> {
+export async function guardFacts(db: Firestore, shift: Shift): Promise<{ names: string[]; phrases: (string | null)[] }> {
   const absence = await readDoc("absence", docRef(db, "absence", shift.absenceId));
   const staff =
     absence?.data.staffId != null ? await readDoc("staff", docRef(db, "staff", absence.data.staffId)) : null;
@@ -425,7 +426,7 @@ async function deliver(deps: DispatchDeps, message: { id: string; data: Message 
         devices,
         title: data.title!,
         body: data.body,
-        data: { kind: data.kind, offerId: data.offerId ?? "" },
+        data: { kind: data.kind, offerId: data.offerId ?? "", shiftId: data.shiftId ?? "" },
         reference: message.id,
       });
       outcome = result.outcome;
@@ -508,16 +509,30 @@ export async function notifyOfferClosed(
     deliveredAt: null,
     openedAt: null,
   };
+  return sendOnce(deps, { id, data: message }, asDevices(devices));
+}
+
+/**
+ * Writes a message unless one with the same ID exists, then hands it to the
+ * gateway. The ID makes the message itself the guard: a retried tick or a
+ * trigger that fires twice never sends twice. Returns false when it existed.
+ */
+export async function sendOnce(
+  deps: DispatchDeps,
+  message: { id: string; data: Message },
+  devices: PushDevice[],
+): Promise<boolean> {
+  const { db } = deps;
+  const ref = docRef(db, "message", message.id);
   const created = await db.runTransaction(async (tx) => {
-    const ref = docRef(db, "message", id);
     if ((await tx.get(ref)).exists) {
       return false;
     }
-    createDoc(tx, "message", ref, message);
+    createDoc(tx, "message", ref, message.data);
     return true;
   });
   if (created) {
-    await deliver(deps, { id, data: message }, asDevices(devices));
+    await deliver(deps, message, devices);
   }
   return created;
 }
@@ -525,7 +540,7 @@ export async function notifyOfferClosed(
 // ---------------------------------------------------------------------------
 // Admin tasks
 
-function task(tenantId: string, schoolId: string, kind: AdminTask["kind"], now: string): AdminTask {
+export function task(tenantId: string, schoolId: string, kind: AdminTask["kind"], now: string): AdminTask {
   return {
     tenantId,
     schoolId,
@@ -535,6 +550,7 @@ function task(tenantId: string, schoolId: string, kind: AdminTask["kind"], now: 
     shiftId: null,
     staffId: null,
     substituteId: null,
+    escalationId: null,
     createdAt: now,
     resolvedAt: null,
     resolvedBy: null,
@@ -542,7 +558,7 @@ function task(tenantId: string, schoolId: string, kind: AdminTask["kind"], now: 
 }
 
 /** Creates the task unless it exists. The ID makes the same situation one task. */
-async function openTask(db: Firestore, { id, task: data }: { id: string; task: AdminTask }): Promise<void> {
+export async function openTask(db: Firestore, { id, task: data }: { id: string; task: AdminTask }): Promise<void> {
   const ref = docRef(db, "adminTask", id);
   await db.runTransaction(async (tx) => {
     if (!(await tx.get(ref)).exists) {

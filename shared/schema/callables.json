@@ -160,6 +160,80 @@
         "ok": { "const": true }
       }
     },
+    "AssignManuallyRequest": {
+      "title": "AssignManuallyRequest",
+      "description": "An admin gives an escalated shift to a substitute she has talked to (plan 7.7). The hard filters still apply, except already asked and open offer. The police certificate always applies.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shiftId", "substituteId"],
+      "properties": {
+        "shiftId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+        "substituteId": { "$ref": "common.schema.json#/$defs/DocumentId" }
+      }
+    },
+    "AssignManuallyResponse": {
+      "title": "AssignManuallyResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assigned", "refusal"],
+      "properties": {
+        "assigned": { "type": "boolean" },
+        "refusal": {
+          "description": "Why not, when assigned is false: the shift is no longer escalated or has ended, the substitute is not in the school's pool, or the hard filter that stopped it.",
+          "anyOf": [
+            {
+              "title": "ManualAssignmentRefusal",
+              "type": "string",
+              "enum": [
+                "not_escalated", "ended", "not_in_pool", "police_certificate", "inactive", "role",
+                "time_collision", "class_block", "working_time_limit", "formal_competence"
+              ]
+            },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "SendNewWaveRequest": {
+      "title": "SendNewWaveRequest",
+      "description": "An admin sends a new, wider wave for an escalated shift: twice the wave size for the urgency now, with a new deadline. Those who said no are not asked again.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shiftId"],
+      "properties": {
+        "shiftId": { "$ref": "common.schema.json#/$defs/DocumentId" }
+      }
+    },
+    "SendNewWaveResponse": {
+      "title": "SendNewWaveResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sent", "offers"],
+      "properties": {
+        "sent": { "description": "False when the shift was no longer escalated.", "type": "boolean" },
+        "offers": { "description": "Offers in the new wave. They go out with the next tick.", "type": "integer", "minimum": 0 }
+      }
+    },
+    "ResolveEscalationRequest": {
+      "title": "ResolveEscalationRequest",
+      "description": "An admin marks an escalated shift as solved inside the school. The shift becomes unfilled, and the category is counted in the statistics.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shiftId", "resolution"],
+      "properties": {
+        "shiftId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+        "resolution": { "type": "string", "enum": ["internal_staff", "merged_groups", "other_internal"] }
+      }
+    },
+    "ResolveEscalationResponse": {
+      "title": "ResolveEscalationResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolved"],
+      "properties": {
+        "resolved": { "description": "False when the shift was no longer escalated.", "type": "boolean" }
+      }
+    },
     "LinkAccountRequest": {
       "title": "LinkAccountRequest",
       "description": "Called right after login. Takes nothing: the phone number comes from the verified ID token, never from the app (decisions/0011).",

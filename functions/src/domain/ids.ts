@@ -54,3 +54,22 @@ export function shiftId(absenceId: string, localDate: string, role: string): str
 export function adminTaskId(subjectId: string, kind: string): string {
   return `${subjectId}_${kind}`;
 }
+
+/**
+ * An offer to someone who already had one on the shift: a new wave from an
+ * escalation asks again those who never answered (step 8B). The wave keeps
+ * it apart from the first offer, which stays as it was.
+ */
+export function reofferId(shiftId: string, substituteId: string, wave: number): string {
+  return `${offerId(shiftId, substituteId)}_w${wave}`;
+}
+
+/** The package for an escalation: one per last wave, so a shift can escalate again after a new wave. */
+export function escalationId(lastDecisionId: string): string {
+  return lastDecisionId;
+}
+
+/** An assignment an admin made by hand, without an offer. */
+export function manualAssignmentId(shiftId: string, substituteId: string): string {
+  return `${shiftId}_${substituteId}_manual`;
+}

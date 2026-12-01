@@ -5,6 +5,8 @@ import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { handleAnswerPage } from "./callables/answer_page";
 import { handleClaimShift, handleDeclineOffer, handleUndoClaim } from "./callables/answers";
+import { handleDeliveryReport } from "./callables/delivery_report";
+import { handleAssignManually, handleResolveEscalation, handleSendNewWave } from "./callables/escalation";
 import { handleHello } from "./callables/hello";
 import { handleLinkAccount } from "./callables/link_account";
 import { handleRegisterPushToken } from "./callables/register_push_token";
@@ -86,6 +88,30 @@ export const withdrawAbsence = onCall<unknown>(async (request) =>
 export const registerPushToken = onCall<unknown>(async (request) =>
   handleRegisterPushToken(request.data, request.auth, await deps()),
 );
+
+// The admin's answers to an escalation (plan 7.7, step 8B).
+export const assignManually = onCall<unknown>(async (request) =>
+  handleAssignManually(request.data, request.auth, await dispatchDeps()),
+);
+
+export const sendNewWave = onCall<unknown>(async (request) =>
+  handleSendNewWave(request.data, request.auth, await dispatchDeps()),
+);
+
+export const resolveEscalation = onCall<unknown>(async (request) =>
+  handleResolveEscalation(request.data, request.auth, await dispatchDeps()),
+);
+
+// Delivery reports from the SMS provider (plan 8.4). SMS_WEBHOOK_KEY is the shared secret.
+export const smsDeliveryReport = onRequest(async (req, res) => {
+  const d = await dispatchDeps();
+  const key = typeof req.query.key === "string" ? req.query.key : undefined;
+  const response = await handleDeliveryReport(
+    { method: req.method, key, body: req.body },
+    { ...d, sms: d.gateways.sms, webhookKey: process.env.SMS_WEBHOOK_KEY },
+  );
+  res.status(response.status).send(response.body);
+});
 
 // The answer page behind the SMS link (plan 8.3). Hosting sends /s/** here.
 export const answerPage = onRequest(async (req, res) => {

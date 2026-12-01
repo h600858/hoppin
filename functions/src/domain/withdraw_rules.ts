@@ -39,8 +39,8 @@ export type WithdrawDecision =
       needAdminShiftIds: string[];
     };
 
-/** Statuses that are still looking for a substitute. */
-const STILL_OPEN: readonly Shift["status"][] = ["pending", "offering"];
+/** Statuses that are still looking for a substitute. An escalated shift too: its escalation is closed as withdrawn (step 8B). */
+const STILL_OPEN: readonly Shift["status"][] = ["pending", "offering", "escalated"];
 
 /** Statuses where a substitute has the shift. */
 const HAS_SUBSTITUTE: readonly Shift["status"][] = ["claimed", "confirmed", "manually_assigned"];
@@ -49,11 +49,9 @@ const HAS_SUBSTITUTE: readonly Shift["status"][] = ["claimed", "confirmed", "man
  * Decides what withdrawing an absence does.
  *
  * - The person who is away may withdraw it, and so may an admin at the school.
- * - Pending and offering shifts are withdrawn.
+ * - Pending, offering and escalated shifts are withdrawn.
  * - Shifts a substitute has, that have not ended, need an admin.
- * - Everything else (escalated, ended, already closed) is left alone. An
- *   escalated shift is already with the admin, who sees that the absence is
- *   withdrawn.
+ * - Everything else (ended, already closed) is left alone.
  */
 export function decideWithdraw(facts: WithdrawFacts): WithdrawDecision {
   const {absence, caller} = facts;

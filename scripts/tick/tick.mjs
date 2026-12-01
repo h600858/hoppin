@@ -51,6 +51,9 @@ for (const summary of await tickAll({ db, clock, gateways, linkBase: SHORT_LINK_
     .filter(([, ids]) => ids.length > 0)
     .map(([what, ids]) => `${what}: ${ids.join(", ")}`);
   console.log(`  ${summary.schoolId}: ${parts.length > 0 ? parts.join("; ") : "ingenting å gjøre"}`);
+  if (summary.alerted.push + summary.alerted.sms > 0) {
+    console.log(`  ${summary.schoolId}: varsel om eskalering, ${summary.alerted.push} push og ${summary.alerted.sms} SMS`);
+  }
   if (summary.dispatched.smsCapReached) {
     console.log(`  ${summary.schoolId}: SMS-taket for i dag er nådd`);
   }

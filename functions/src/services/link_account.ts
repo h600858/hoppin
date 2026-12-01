@@ -96,6 +96,7 @@ async function recordAmbiguousLogin(deps: LinkAccountDeps, people: Person[]): Pr
       shiftId: null,
       staffId: people.find((p) => p.kind === "staff")?.id ?? null,
       substituteId: people.find((p) => p.kind === "substitute")?.id ?? null,
+      escalationId: null,
       createdAt: clock.now().toISOString(),
       resolvedAt: null,
       resolvedBy: null,

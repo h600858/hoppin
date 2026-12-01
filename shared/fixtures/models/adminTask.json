@@ -9,6 +9,7 @@
       "shiftId": null,
       "staffId": null,
       "substituteId": null,
+      "escalationId": null,
       "createdAt": "2026-11-18T19:12:00.000Z",
       "resolvedAt": null,
       "resolvedBy": null
@@ -22,6 +23,7 @@
       "shiftId": "abs-001_2026-11-19_laerer",
       "staffId": null,
       "substituteId": null,
+      "escalationId": null,
       "createdAt": "2026-11-18T19:12:00.000Z",
       "resolvedAt": "2026-11-19T07:00:00.000Z",
       "resolvedBy": "staff-rektor"
@@ -35,6 +37,7 @@
       "shiftId": null,
       "staffId": "staff-ass-1",
       "substituteId": "sub-kari",
+      "escalationId": null,
       "createdAt": "2026-11-18T19:12:00.000Z",
       "resolvedAt": null,
       "resolvedBy": null
@@ -48,6 +51,7 @@
       "shiftId": null,
       "staffId": null,
       "substituteId": null,
+      "escalationId": null,
       "createdAt": "2026-11-19T07:02:00.000Z",
       "resolvedAt": null,
       "resolvedBy": null
@@ -61,7 +65,36 @@
       "shiftId": "abs-001_2026-11-19_laerer",
       "staffId": null,
       "substituteId": "sub-kari",
+      "escalationId": null,
       "createdAt": "2026-11-19T06:30:00.000Z",
+      "resolvedAt": null,
+      "resolvedBy": null
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "escalation",
+      "status": "open",
+      "absenceId": null,
+      "shiftId": "abs-001_2026-11-19_laerer",
+      "staffId": null,
+      "substituteId": null,
+      "escalationId": "abs-001_2026-11-19_laerer_2",
+      "createdAt": "2026-11-19T06:00:00.000Z",
+      "resolvedAt": null,
+      "resolvedBy": null
+    },
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "kind": "delivery_failures",
+      "status": "open",
+      "absenceId": null,
+      "shiftId": null,
+      "staffId": null,
+      "substituteId": "sub-kari",
+      "escalationId": null,
+      "createdAt": "2026-11-19T06:10:00.000Z",
       "resolvedAt": null,
       "resolvedBy": null
     }
@@ -78,6 +111,7 @@
         "shiftId": null,
         "staffId": null,
         "substituteId": null,
+        "escalationId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null
@@ -94,6 +128,7 @@
         "shiftId": null,
         "staffId": null,
         "substituteId": null,
+        "escalationId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null
@@ -110,6 +145,7 @@
         "shiftId": null,
         "staffId": null,
         "substituteId": null,
+        "escalationId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null,
@@ -126,6 +162,7 @@
         "absenceId": "abs-003",
         "shiftId": null,
         "substituteId": null,
+        "escalationId": null,
         "createdAt": "2026-11-18T19:12:00.000Z",
         "resolvedAt": null,
         "resolvedBy": null

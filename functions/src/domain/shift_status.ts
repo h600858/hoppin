@@ -20,7 +20,8 @@ const NEXT: Readonly<Record<ShiftStatus, readonly ShiftStatus[]>> = {
   confirmed: ["completed"],
   completed: [],
   cancelled: [],
-  escalated: ["manually_assigned", "unfilled"],
+  // offering: a new wave from the escalation. withdrawn: the absence was withdrawn (step 8B).
+  escalated: ["offering", "manually_assigned", "unfilled", "withdrawn"],
   manually_assigned: [],
   unfilled: [],
   withdrawn: [],

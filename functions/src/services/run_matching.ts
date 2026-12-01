@@ -5,8 +5,8 @@ import type { Clock } from "../domain/clock";
 import { sha256 } from "../domain/ids";
 import { planMatchingWrites, type RunContext, type ShiftPlan } from "../domain/matching_plan";
 import type { RunMatchingNowResponse } from "../generated/types";
-import { canonicalInput, match } from "../matching";
-import { loadMatchingInput } from "./load_matching_input";
+import { canonicalInput, match, type MatchingInput } from "../matching";
+import { type LoadOptions, loadMatchingInput } from "./load_matching_input";
 import { transitionShift } from "./transition";
 
 // One matching run for one school: the next wave for every open shift.
@@ -31,23 +31,35 @@ export interface RunMatchingDeps {
   clock: Clock;
 }
 
+/** A new wave from an escalation (step 8B). The tick and runMatchingNow use none. */
+export interface RunOptions {
+  alreadyAsked?: LoadOptions["alreadyAsked"];
+  /**
+   * Multiplies every wave size for this run: 2 for the wider wave from an
+   * escalation. Part of the input, so it is in the input hash (rule 8).
+   */
+  waveSizeFactor?: number;
+}
+
 export async function runMatching(
   deps: RunMatchingDeps,
   schoolId: string,
   actor: Pick<RunContext, "actor" | "actorId">,
   onlyShiftIds?: readonly string[],
+  options: RunOptions = {},
 ): Promise<RunMatchingNowResponse> {
   const { db } = deps;
   const now = deps.clock.now().toISOString();
 
-  const loaded = await loadMatchingInput(db, schoolId, now, onlyShiftIds);
+  const loaded = await loadMatchingInput(db, schoolId, now, onlyShiftIds, { alreadyAsked: options.alreadyAsked });
   if (loaded === null) {
     return { runId: null, shifts: [] };
   }
-  const { input, quietHours } = loaded;
+  const { quietHours, previouslyOffered } = loaded;
+  const input = widen(loaded.input, options.waveSizeFactor ?? 1);
   const result = match(input);
   const inputHash = sha256(canonicalInput(input));
-  const plan = planMatchingWrites(input, result, { inputHash, ...actor, quietHours });
+  const plan = planMatchingWrites(input, result, { inputHash, ...actor, quietHours, previouslyOffered });
 
   const written = await db.runTransaction(async (tx) => {
     // Reads first: the shifts and the decision documents this run wants to create.
@@ -81,6 +93,20 @@ export async function runMatching(
       written: written.has(p.shiftId),
     })),
   };
+}
+
+function widen(input: MatchingInput, factor: number): MatchingInput {
+  if (factor === 1) {
+    return input;
+  }
+  type Waves = MatchingInput["config"]["waves"];
+  const wider = (rule: Waves[keyof Waves]) => ({
+    ...rule,
+    waveSize: rule.waveSize === null ? null : rule.waveSize * factor,
+  });
+  const { calm, normal, urgent, critical } = input.config.waves;
+  const waves: Waves = { calm: wider(calm), normal: wider(normal), urgent: wider(urgent), critical: wider(critical) };
+  return { ...input, config: { ...input.config, waves } };
 }
 
 function stillValid(plan: ShiftPlan, status: string, existingDecisionIds: string[]): boolean {

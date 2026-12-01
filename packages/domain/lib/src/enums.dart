@@ -150,12 +150,25 @@ enum HardFilterName implements WireEnum {
 
 enum EscalationResolution implements WireEnum {
   manualAssignment('manual_assignment'),
+  newWave('new_wave'),
   internalStaff('internal_staff'),
   mergedGroups('merged_groups'),
   otherInternal('other_internal'),
   withdrawn('withdrawn');
 
   const EscalationResolution(this.value);
+
+  @override
+  final String value;
+}
+
+/// What a substitute who got the offer answered, in an escalation.
+enum EscalationAnswer implements WireEnum {
+  declined('declined'),
+  undone('undone'),
+  noAnswer('no_answer');
+
+  const EscalationAnswer(this.value);
 
   @override
   final String value;
@@ -179,7 +192,9 @@ enum AdminTaskKind implements WireEnum {
   withdrawnWithAssignment('withdrawn_with_assignment'),
   ambiguousLogin('ambiguous_login'),
   smsCapReached('sms_cap_reached'),
-  messageBlocked('message_blocked');
+  messageBlocked('message_blocked'),
+  escalation('escalation'),
+  deliveryFailures('delivery_failures');
 
   const AdminTaskKind(this.value);
 

@@ -17,3 +17,6 @@ Transaksjonene ligger i `src/services/dispatch.ts` og `src/services/answer_link.
 Miljøvariabler for functions (i `functions/.env.<prosjekt>`):
 - `SMS_WHITELIST`: kommaseparerte E.164-numre som SMS kan nå utenom prod.
 - `INNHOPP_ENV`: bare `prod` fjerner hvitelisten.
+- `SMS_WEBHOOK_KEY`: delt hemmelighet for `smsDeliveryReport` (decisions/0014).
+
+Eskaleringen (pakke, varsel og handlinger) ligger i `src/services/escalation.ts`.

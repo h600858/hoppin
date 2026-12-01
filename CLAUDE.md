@@ -156,7 +156,8 @@ functions/          Cloud Functions, TypeScript
   src/domain/       rene regler: statusmaskin, overganger, svar, ID-er, clock-provider
   src/data/         Firestore: kodek, samlinger, typede lese- og skrivehjelpere
   src/services/     transaksjonene: runMatching, svarene (claim, undo, decline),
-                    buildShiftsForAbsence, withdrawAbsence, tikket, utsendingen
+                    buildShiftsForAbsence, withdrawAbsence, tikket, utsendingen,
+                    eskaleringen, leveringsrapporter
   src/callables/    tynne handlere: auth (custom claims), kontrakt, kall til services
   src/dispatch/     meldingstekster, regel 11-sjekk, gateways (SMS, push), svarsiden
   src/ai/           tom, senere

@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import { schemas } from "../generated/schemas";
 import { gsm7Length } from "./gsm7";
 import {
+  assignedPush,
+  assignedSms,
   classNames,
   clockTime,
+  escalationPush,
+  escalationSms,
   offerClosedPush,
   offerPush,
   type OfferTextFacts,
@@ -97,5 +101,44 @@ describe("offerClosedPush", () => {
     const text = offerClosedPush(facts, "cancelled");
     expect(text.title).toBe("Oppdraget tor 19.11 er avlyst");
     expect(text.body).not.toMatch(/frisk|syk|tilbake/i);
+  });
+});
+
+describe("escalationPush and escalationSms", () => {
+  it("say what is missing and what waits, never who is away", () => {
+    expect(escalationPush(facts, { asked: 3, suggestions: 5 })).toEqual({
+      title: "Ingen vikar ennå: 5A tor 19.11",
+      body: "08:30–14:00. 3 spurt, ingen ja. 5 forslag venter i Innhopp.",
+    });
+    expect(escalationSms(facts, { asked: 3, suggestions: 5 })).toBe(
+      "Innhopp: ingen vikar ennå for 5A tor 19.11 kl 08:30-14:00. 3 spurt, ingen ja. 5 forslag venter i Innhopp.",
+    );
+  });
+
+  it("say so when there are no more candidates", () => {
+    expect(escalationSms(facts, { asked: 6, suggestions: 0 })).toMatch(/6 spurt, ingen ja\. Ingen flere kandidater\. Se Innhopp\.$/);
+  });
+
+  it("name the role when the lessons have no class", () => {
+    const sfo = { ...facts, role: "sfo" as const, lessons: [{ className: null, subject: null }] };
+    expect(escalationPush(sfo, { asked: 1, suggestions: 1 }).title).toBe("Ingen vikar ennå: SFO tor 19.11");
+  });
+
+  it("fit in one GSM-7 segment", () => {
+    const sms = escalationSms({ ...facts, lessons: [{ className: "10A", subject: "norsk" }] }, { asked: 12, suggestions: 5 });
+    expect(gsm7Length(sms)).toBeLessThanOrEqual(160);
+  });
+});
+
+describe("assignedPush and assignedSms", () => {
+  it("confirm the shift the admin assigned", () => {
+    expect(assignedPush(facts)).toEqual({
+      title: "Du er satt opp som vikar",
+      body: "tor 19.11 kl 08:30–14:00, 5A, Bjørkelia skole.",
+    });
+    expect(assignedSms(facts)).toBe(
+      "Du er satt opp som vikar tor 19.11 kl 08:30-14:00, 5A, Bjørkelia skole. Ta kontakt med skolen om noe ikke stemmer.",
+    );
+    expect(assignedPush({ ...facts, role: "assistent" }).title).toBe("Du er satt opp som assistentvikar");
   });
 });

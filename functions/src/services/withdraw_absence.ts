@@ -5,6 +5,7 @@ import type { Clock } from "../domain/clock";
 import { adminTaskId } from "../domain/ids";
 import { decideWithdraw, type WithdrawCaller, type WithdrawDecision } from "../domain/withdraw_rules";
 import type { Offer } from "../generated/types";
+import { prepareWithdrawEscalations } from "./escalation";
 import { transitionOffer, transitionShift } from "./transition";
 
 // The person is back: withdraw the absence (plan 6.3, "withdrawn: læreren
@@ -60,6 +61,12 @@ export async function withdrawAbsence(
       docRef(db, "adminTask", adminTaskId(id, "withdrawn_with_assignment")),
     );
     const existingTasks = await readDocs(db, "adminTask", taskRefs, tx);
+    // Escalated shifts being withdrawn: their escalations close as withdrawn (step 8B).
+    const closeEscalations = await prepareWithdrawEscalations(
+      db,
+      tx,
+      shifts.filter((s) => decision.withdrawShiftIds.includes(s.id) && s.data.status === "escalated").map((s) => s.id),
+    );
 
     // Writes.
     writeDoc(tx, "absence", docRef(db, "absence", absenceId), { ...absence!.data, status: "withdrawn" });
@@ -77,6 +84,7 @@ export async function withdrawAbsence(
     for (const offer of openOffers) {
       transitionOffer(tx, db, offer, { to: "withdrawn" });
     }
+    closeEscalations(caller.staffId, now);
     for (const shiftId of decision.needAdminShiftIds) {
       const ref = docRef(db, "adminTask", adminTaskId(shiftId, "withdrawn_with_assignment"));
       if (!existingTasks.some((t) => t.id === ref.id)) {
@@ -89,6 +97,7 @@ export async function withdrawAbsence(
           shiftId,
           staffId: null,
           substituteId: null,
+          escalationId: null,
           createdAt: now,
           resolvedAt: null,
           resolvedBy: null,

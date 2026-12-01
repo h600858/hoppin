@@ -85,11 +85,25 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     midnatt. Hva er et fornuftig tak per skole, og hvem skal varsles når det nås:
     skolen, eller den som drifter Innhopp?
 
+25. **Den nye bølgen.** En ny bølge fra eskaleringen spør dobbelt så mange som
+    bølgetabellen sier, og spør på nytt dem som ikke svarte. Er det riktig bredde, og
+    bør de som ikke svarte heller ringes?
+26. **Interne alternativer.** Pakken foreslår ansatte som underviser den dagen, men
+    ikke i timene. Er det nyttig for rektor, og hva mer bør med (sammenslåing av
+    grupper, assistenter, vikarer fra andre skoler)?
+27. **Hvem får varselet.** Alle i `escalationStaffIds` får push og SMS samtidig. Ønsker
+    skolen heller én om gangen, eller ulike personer til ulike tider på dagen?
+28. **Statistikk for eskaleringer.** Kategoriene for «løst internt» er
+    `internal_staff`, `merged_groups` og `other_internal`. Holder det for det skolen og
+    kommunen vil telle?
+
 ## Drift
 
 23. **SMS-leverandør.** Sveve er anbefalt start (plan 8.2), men krever selskap, konto
     og databehandleravtale. Velges i steg 12. Gatewayen skrives da mot leverandørens
-    API, og numre i `SMS_WHITELIST` settes for testprosjektet.
+    API, med `parseDeliveryReport` for webhooken. Numre i `SMS_WHITELIST` og
+    `SMS_WEBHOOK_KEY` settes for testprosjektet. Sjekk om leverandøren kan signere
+    rapportene i stedet for en nøkkel i adressen.
 24. **Push med knapper.** Handlingsknappene «Ja, jeg tar den» og «Kan ikke» krever
     trolig rene datameldinger som appen viser selv (steg 9). Avgjør formatet i
     `fcmPush`, og om iOS og Android skal behandles ulikt.
