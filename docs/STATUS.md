@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-02 (steg 9B1)
+Sist oppdatert: 2026-12-02 (steg 9B2)
 
 ## Gjort
 
@@ -210,16 +210,42 @@ ennå:** Dart-koden er skrevet uten tilgang til Dart.
 - **9B1.5 Tester:** domene, formattering, begge cubitene, begge skjermene, skallet,
   varsel-hjelperne i data og app-tester for push med ja og nei.
 
+**Steg 9B2: Resten av vikarappen** er skrevet (decisions/0017). **Ikke verifisert
+ennå:** Dart-koden er skrevet uten tilgang til Dart.
+
+- **9B2.0 Rettelse:** `normalizePhoneNumber('00000101')` ga `null`, så innlogging med
+  Bjørkelia-numrene feilet i appen og i to tester. Åtte siffer sjekkes nå først.
+- **9B2.1 Mine oppdrag:** `buildMyShifts` i domain, bygget av `DayCubit`.
+  `MyShiftsView` med Kommende og Tidligere, gruppert per dag, og antall denne uka mot
+  maks dager.
+- **9B2.2 Profil:** `ProfileCubit` og `ProfileView` som skisse 04, med Logg ut.
+- **9B2.3 Når jeg vil jobbe:** `PreferencesCubit` og `PreferencesView`, lagret med
+  `updatePreferences`.
+- **9B2.4 Sett meg utilgjengelig:** `UnavailableCubit` og `UnavailableView` med
+  hurtigvalg, norsk datovelger og listen over perioder.
+- **9B2.5 Innsyn:** `MyDataCubit` og `MyDataView` med alt fra `myData`.
+- **9B2.6 Tester:** domene, formattering, alle cubitene, alle skjermene og app-tester
+  for navigasjonen.
+
 ## Neste steg
 
-1. `flutter pub get` i rota (nye pakker `flutter_local_notifications` og
-   `flutter_localizations`), så `dart format apps packages`, `flutter analyze`,
-   `dart test` i `packages/domain`, `flutter test` i `packages/data`, `packages/ui` og
-   `apps/mobile`, og `npm test` i `functions`.
-2. **Steg 9B2:** Mine oppdrag, profil med preferanser, utilgjengelig med norsk
-   datovelger, og innsynet «Mine data».
+1. `dart format apps packages`, `flutter analyze` (kjør `dart fix --apply` hvis det
+   bare er `prefer_const`), `dart test` i `packages/domain`, og `flutter test` i
+   `packages/data`, `packages/ui` og `apps/mobile`.
+2. **Steg 10:** lærerens og de ansattes del av mobilappen.
 
 ## Prøv selv i emulatoren
+
+**Resten av vikarappen (steg 9B2):** logg inn som Kari (`00000101`).
+
+1. Profil viser fag, dager, statistikk og politiattest fra seeden.
+2. «Endre» under «Når jeg vil jobbe», slå av tirsdag og lagre. Dagen blir grå i
+   profilen når Firestore har det.
+3. «Sett meg utilgjengelig», velg «I morgen» og lagre. Perioden kommer i listen, og
+   kan fjernes igjen.
+4. «Se alt som er lagret om meg» viser alt `myData` gir.
+5. Si ja til et tilbud. Det står som «Venter på bekreftelse» under Mine oppdrag til
+   angrevinduet er over, og så «Bekreftet».
 
 **Vikarappen om morgenen (steg 9B1):**
 
@@ -289,8 +315,12 @@ ennå:** Dart-koden er skrevet uten tilgang til Dart.
 
 ## Kjente problemer
 
-- **Dart-koden for steg 9A er skrevet uten tilgang til Dart og Flutter**, og
-  emulatortestene er bare kjørt mot minnedatabasen. Kjør alt før commit.
+- **Dart-koden for steg 9A, 9B1 og 9B2 er skrevet uten tilgang til Dart og
+  Flutter**, og emulatortestene er bare kjørt mot minnedatabasen. Kjør alt før commit.
+- Profilen viser andelen tilbud hun har sagt ja til, ikke svarandelen: statistikken
+  teller ikke nei ennå (decisions/0017).
+- Mine oppdrag leser alle tildelingene hennes, uten tidsgrense. Det må begrenses når
+  historikken blir lang.
 - Bekreftelse, bølger og utsending skjer med tikket, altså opptil ett minutt etter tiden.
 - Varselet om eskalering har ingen lenke før skjermen i admin-web finnes (steg 11).
 - Bekreftelsen til en vikar som er tildelt manuelt, sendes ikke i stilletiden.

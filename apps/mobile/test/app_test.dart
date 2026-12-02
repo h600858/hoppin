@@ -18,7 +18,8 @@ void main() {
         FakeSubstituteData()
           ..offers = [testOffer('s1')]
           ..shifts = {'s1': Doc('s1', testShift())}
-          ..schools = {'bjorkelia': testSchool()};
+          ..schools = {'bjorkelia': testSchool()}
+          ..profile = testSubstitute();
   });
 
   /// A tall phone, so every button on the offer is on screen.
@@ -105,6 +106,7 @@ void main() {
   testWidgets('logs in a substitute, and out again from Profil', (
     tester,
   ) async {
+    tallPhone(tester);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '00000101');
@@ -230,6 +232,70 @@ void main() {
       await tester.tap(find.text(SubstituteTexts.signOut));
       await tester.pumpAndSettle();
       expect(push.started, isFalse);
+    });
+  });
+
+  group('Mine oppdrag and Profil (step 9B2)', () {
+    Future<void> openProfile(WidgetTester tester) async {
+      tallPhone(tester);
+      await tester.pumpWidget(app(session: substituteSession()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(SubstituteTexts.navProfile));
+      await tester.pumpAndSettle();
+      expect(find.text('Kari Nes'), findsOneWidget);
+    }
+
+    testWidgets('Mine oppdrag is the middle tab', (tester) async {
+      tallPhone(tester);
+      await tester.pumpWidget(app(session: substituteSession()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(SubstituteTexts.navShifts));
+      await tester.pumpAndSettle();
+      expect(find.text(SubstituteTexts.tabUpcoming), findsOneWidget);
+      expect(find.text(SubstituteTexts.noUpcoming), findsOneWidget);
+      expect(find.text('Du har sagt maks 3 dager i uka.'), findsOneWidget);
+    });
+
+    testWidgets('Endre opens the preferences, and Lagre goes back', (
+      tester,
+    ) async {
+      await openProfile(tester);
+      await tester.tap(find.text(SubstituteTexts.edit));
+      await tester.pumpAndSettle();
+      expect(find.text(SubstituteTexts.preferencesTitle), findsOneWidget);
+      await tester.tap(find.byKey(const Key('weekday-3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(SubstituteTexts.save));
+      await tester.pumpAndSettle();
+      expect(actions.calls, ['updatePreferences']);
+      expect(find.text(SubstituteTexts.profileTitle), findsOneWidget);
+    });
+
+    testWidgets('Sett meg utilgjengelig saves, and Lukk goes back', (
+      tester,
+    ) async {
+      await openProfile(tester);
+      await tester.tap(find.text(SubstituteTexts.setUnavailable));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, SubstituteTexts.setUnavailable),
+      );
+      await tester.pumpAndSettle();
+      expect(actions.calls.single, startsWith('setUnavailable'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, SubstituteTexts.close),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(SubstituteTexts.profileTitle), findsOneWidget);
+    });
+
+    testWidgets('Se alt som er lagret om meg shows my data', (tester) async {
+      actions.myDataResult = testMyData();
+      await openProfile(tester);
+      await tester.tap(find.text(SubstituteTexts.seeAll));
+      await tester.pumpAndSettle();
+      expect(find.text(SubstituteTexts.myDataTitle), findsOneWidget);
+      expect(actions.calls, ['myData']);
     });
   });
 }

@@ -11,3 +11,5 @@ functions/lib/
 .env
 *.local
 Thumbs.db
+# Test output written to file (step 9B)
+test-*.txt

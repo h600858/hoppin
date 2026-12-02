@@ -40,6 +40,9 @@ Future<void> main() async {
 ///   /vikar/profil        Profil (step 9B2), with the logout
 ///   /vikar/tilbud/:id    the offer, full screen. ?svar=ja or ?svar=nei
 ///                        gives the answer from a button in the push.
+///   /vikar/preferanser   når jeg vil jobbe, full screen (step 9B2)
+///   /vikar/utilgjengelig sett meg utilgjengelig, full screen (step 9B2)
+///   /vikar/mine-data     alt som er lagret om meg, full screen (step 9B2)
 class MobileApp extends StatefulWidget {
   const MobileApp({
     super.key,
@@ -68,9 +71,11 @@ class _MobileAppState extends State<MobileApp> {
   late final AuthCubit _auth = AuthCubit(widget.authService)..start();
   final _rootKey = GlobalKey<NavigatorState>();
 
-  /// While a substitute is logged in: who she is, her day, and push.
+  /// While a substitute is logged in: who she is, her day and shifts, her
+  /// profile, and push.
   String? _substituteId;
   DayCubit? _day;
+  ProfileCubit? _profile;
   PushService? _push;
   StreamSubscription<PushTap>? _taps;
   late final StreamSubscription<AuthState> _authListener;
@@ -102,6 +107,11 @@ class _MobileAppState extends State<MobileApp> {
       substituteId: claims.substituteId,
       clock: widget.clock,
     )..start();
+    _profile = ProfileCubit(
+      data: widget.substituteData,
+      substituteId: claims.substituteId,
+      clock: widget.clock,
+    )..start();
     final pushFor = widget.pushFor;
     if (pushFor != null) {
       final push = pushFor(state.session);
@@ -117,15 +127,18 @@ class _MobileAppState extends State<MobileApp> {
 
   Future<void> _endSubstitute() async {
     final day = _day;
+    final profile = _profile;
     final push = _push;
     final taps = _taps;
     _substituteId = null;
     _day = null;
+    _profile = null;
     _push = null;
     _taps = null;
     // All asked for at once, so the timers stop right away.
     await Future.wait([
       if (day != null) day.close(),
+      if (profile != null) profile.close(),
       if (taps != null) taps.cancel(),
       if (push != null) push.stop(),
     ]);
@@ -154,9 +167,13 @@ class _MobileAppState extends State<MobileApp> {
       ShellRoute(
         builder: (context, state, child) {
           final day = _day;
-          if (day == null) return const SizedBox.shrink();
-          return BlocProvider.value(
-            value: day,
+          final profile = _profile;
+          if (day == null || profile == null) return const SizedBox.shrink();
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: day),
+              BlocProvider.value(value: profile),
+            ],
             child: SubstituteShell(
               tab: tabOf(state.matchedLocation),
               onSelect: (tab) => context.go(tabLocation(tab)),
@@ -179,19 +196,41 @@ class _MobileAppState extends State<MobileApp> {
                 parentNavigatorKey: _rootKey,
                 builder: _offerPage,
               ),
+              GoRoute(
+                path: 'preferanser',
+                parentNavigatorKey: _rootKey,
+                builder: _preferencesPage,
+              ),
+              GoRoute(
+                path: 'utilgjengelig',
+                parentNavigatorKey: _rootKey,
+                builder: _unavailablePage,
+              ),
+              GoRoute(
+                path: 'mine-data',
+                parentNavigatorKey: _rootKey,
+                builder: _myDataPage,
+              ),
             ],
           ),
           GoRoute(
             path: '/vikar/oppdrag',
             builder:
-                (context, state) =>
-                    const SubstitutePlaceholder(tab: SubstituteTab.shifts),
+                (context, state) => MyShiftsView(
+                  onOpenOffer:
+                      (offerId) =>
+                          context.push(offerLocation(offerId, PushAction.open)),
+                  onSetUnavailable: () => context.push(unavailableLocation),
+                ),
           ),
           GoRoute(
             path: '/vikar/profil',
             builder:
-                (context, state) =>
-                    const SubstitutePlaceholder(tab: SubstituteTab.profile),
+                (context, state) => ProfileView(
+                  onEditPreferences: () => context.push(preferencesLocation),
+                  onSetUnavailable: () => context.push(unavailableLocation),
+                  onOpenMyData: () => context.push(myDataLocation),
+                ),
           ),
         ],
       ),
@@ -215,9 +254,55 @@ class _MobileAppState extends State<MobileApp> {
             offerId: offerId,
             clock: widget.clock,
           )..start(answer: answer),
-      child: OfferView(
-        onClose: () => context.canPop() ? context.pop() : context.go('/vikar'),
+      child: OfferView(onClose: () => _close(context)),
+    );
+  }
+
+  /// Closes a full screen page: back to where she came from, or the day.
+  void _close(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go('/vikar');
+
+  /// The draft starts from the preferences she has now.
+  Widget _preferencesPage(BuildContext context, GoRouterState state) {
+    final preferences = _profile?.state.profile?.preferences;
+    if (preferences == null) return const SizedBox.shrink();
+    return BlocProvider(
+      create:
+          (_) => PreferencesCubit(
+            actions: widget.substituteActions,
+            current: preferences,
+          ),
+      child: PreferencesView(
+        onClose: () => _close(context),
+        onSaved: () => _close(context),
       ),
+    );
+  }
+
+  /// The list of periods comes from the profile, which follows Firestore.
+  Widget _unavailablePage(BuildContext context, GoRouterState state) {
+    final profile = _profile;
+    if (profile == null) return const SizedBox.shrink();
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: profile),
+        BlocProvider(
+          create:
+              (_) => UnavailableCubit(
+                actions: widget.substituteActions,
+                clock: widget.clock,
+              ),
+        ),
+      ],
+      child: UnavailableView(onClose: () => _close(context)),
+    );
+  }
+
+  Widget _myDataPage(BuildContext context, GoRouterState state) {
+    if (_substituteId == null) return const SizedBox.shrink();
+    return BlocProvider(
+      create: (_) => MyDataCubit(actions: widget.substituteActions)..load(),
+      child: MyDataView(onClose: () => _close(context)),
     );
   }
 
@@ -284,6 +369,10 @@ PushAnswer? answerOf(String? svar) => switch (svar) {
   'nei' => PushAnswer.no,
   _ => null,
 };
+
+const preferencesLocation = '/vikar/preferanser';
+const unavailableLocation = '/vikar/utilgjengelig';
+const myDataLocation = '/vikar/mine-data';
 
 SubstituteTab tabOf(String location) {
   if (location.startsWith('/vikar/oppdrag')) return SubstituteTab.shifts;

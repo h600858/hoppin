@@ -14,6 +14,7 @@ class DayState {
     required this.today,
     required this.now,
     required this.overview,
+    this.myShifts = MyShifts.empty,
   });
 
   final DayStatus status;
@@ -26,18 +27,23 @@ class DayState {
   final DateTime now;
   final DayOverview overview;
 
+  /// "Mine oppdrag" (step 9B2), from the same streams.
+  final MyShifts myShifts;
+
   DayState copyWith({
     DayStatus? status,
     LocalDate? day,
     LocalDate? today,
     DateTime? now,
     DayOverview? overview,
+    MyShifts? myShifts,
   }) => DayState(
     status: status ?? this.status,
     day: day ?? this.day,
     today: today ?? this.today,
     now: now ?? this.now,
     overview: overview ?? this.overview,
+    myShifts: myShifts ?? this.myShifts,
   );
 }
 
@@ -56,6 +62,9 @@ const _empty = DayOverview(
 ///
 /// Every source is a stream from [SubstituteData]: when someone else takes a
 /// shift, the row changes to «Tatt av en annen» at once.
+///
+/// "Mine oppdrag" (step 9B2) is built from the same streams with
+/// buildMyShifts, so both tabs always agree and nothing is read twice.
 class DayCubit extends Cubit<DayState> {
   DayCubit({
     required SubstituteData data,
@@ -172,20 +181,34 @@ class DayCubit extends Cubit<DayState> {
       return;
     }
     final now = _clock();
+    final today = localDateOf(now);
+    final shifts = Map.of(_shifts);
+    final schoolNames = Map.of(_schoolNames);
     emit(
       state.copyWith(
         status: DayStatus.ready,
         now: now,
-        today: localDateOf(now),
+        today: today,
         overview: buildDayOverview(
           DayInput(
             substituteId: substituteId,
             day: state.day,
             now: now,
             offers: offers,
-            shifts: Map.of(_shifts),
+            shifts: shifts,
             assignments: assignments,
-            schoolNames: Map.of(_schoolNames),
+            schoolNames: schoolNames,
+          ),
+        ),
+        myShifts: buildMyShifts(
+          MyShiftsInput(
+            substituteId: substituteId,
+            today: today,
+            now: now,
+            offers: offers,
+            shifts: shifts,
+            assignments: assignments,
+            schoolNames: schoolNames,
           ),
         ),
       ),

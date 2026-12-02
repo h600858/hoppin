@@ -27,6 +27,7 @@ export 'src/shift_status.dart';
 export 'src/substitute/day_overview.dart';
 export 'src/substitute/idempotency_key.dart';
 export 'src/substitute/my_data.dart';
+export 'src/substitute/my_shifts.dart';
 export 'src/substitute/push_service.dart';
 export 'src/substitute/substitute_actions.dart';
 export 'src/substitute/substitute_data.dart';

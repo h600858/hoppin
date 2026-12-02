@@ -121,6 +121,11 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     bakgrunnsisolaten og et nytt varsel med resultatet.
 32. **Notat fra læreren.** Skisse 02 har et notat fra læreren på forespørselen. Det
     hører til lærerens del i steg 10, og må gjennom regel 11 (ingen fraværsgrunn).
+33. **Svarandel i profilen.** Skisse 04 viser «Forespørsler jeg har svart på». Skal
+    statistikkjobben telle svar (ja og nei), så profilen kan vise det, eller er «sagt
+    ja til» det riktige tallet å vise vikaren?
+34. **Innsyn som fil.** «Mine data» er en skjerm. Bør vikaren også kunne laste ned
+    dataene som en fil (dataportabilitet)? Ta med til personvernombudet sammen med 29.
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

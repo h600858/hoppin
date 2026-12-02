@@ -10,10 +10,13 @@ String? normalizePhoneNumber(String input) {
   final String international;
   if (compact.startsWith('+')) {
     international = compact;
+  } else if (RegExp(r'^\d{8}$').hasMatch(compact)) {
+    // Before the 00 prefix: eight digits starting with 00 can never be a
+    // valid number abroad (too short), but are the made up numbers in the
+    // Bjørkelia seed, such as 00000101.
+    international = '+47$compact';
   } else if (compact.startsWith('00')) {
     international = '+${compact.substring(2)}';
-  } else if (RegExp(r'^\d{8}$').hasMatch(compact)) {
-    international = '+47$compact';
   } else {
     return null;
   }

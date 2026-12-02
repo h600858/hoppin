@@ -165,3 +165,83 @@ String? roomsText(Shift shift) {
   }
   return rooms.isEmpty ? null : 'rom ${rooms.join(', ')}';
 }
+
+// Step 9B2: the profile, the preferences and the periods.
+
+/// "man" for 1, as in ISO 8601.
+String weekdayNumberShortText(int weekday) =>
+    _weekdays[weekday - 1].substring(0, 3);
+
+/// "14.06.2029".
+String numericDateText(LocalDate date) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(date.day)}.${two(date.month)}.${date.year}';
+}
+
+/// "08:00".
+String localTimeText(LocalTime time) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(time.hour)}:${two(time.minute)}';
+}
+
+/// "KN" for Kari Nes.
+String initialsOf(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  if (parts.isEmpty) return '?';
+  final first = parts.first[0];
+  final last = parts.length > 1 ? parts.last[0] : '';
+  return (first + last).toUpperCase();
+}
+
+/// "1 til 7", "5", or "1, 3 og 5": grades, with three or more in a row
+/// joined into a run.
+String gradesText(List<int> grades) {
+  final sorted = [...grades]..sort();
+  final parts = <String>[];
+  var i = 0;
+  while (i < sorted.length) {
+    var j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] == sorted[j] + 1) {
+      j++;
+    }
+    if (j - i >= 2) {
+      parts.add('${sorted[i]} til ${sorted[j]}');
+    } else {
+      for (var k = i; k <= j; k++) {
+        parts.add('${sorted[k]}');
+      }
+    }
+    i = j + 1;
+  }
+  if (parts.length < 2) return parts.join();
+  return '${parts.sublist(0, parts.length - 1).join(', ')} og ${parts.last}';
+}
+
+/// "Matematikk 1 til 7".
+String teachingText(TeachingSubject subject) =>
+    '${subjectText(subject.subject)} ${gradesText(subject.grades)}';
+
+/// "Undervisning", "Assistent", "SFO".
+String roleText(Role role) => _roles[role]!;
+
+/// The phone's midnight at the start of [date].
+DateTime startOfLocalDay(LocalDate date) =>
+    DateTime(date.year, date.month, date.day);
+
+/// A period as the person reads it: "Tor 19. nov", "Tor 19. nov fra 10:15",
+/// or "Tor 19. nov til fre 20. nov". [endsAt] is exclusive: a period that
+/// ends at midnight ends the day before.
+String periodText(DateTime startsAt, DateTime endsAt) {
+  final start = startsAt.toLocal();
+  final first = localDateOf(start);
+  final lastInstant = endsAt.toLocal().subtract(const Duration(minutes: 1));
+  final last = localDateOf(lastInstant);
+  final fromMidnight = start.hour == 0 && start.minute == 0;
+  final firstText =
+      fromMidnight
+          ? shortDateText(first)
+          : '${shortDateText(first)} fra ${clockText(start)}';
+  if (first == last) return firstText;
+  final lastText = shortDateText(last);
+  return '$firstText til ${lastText[0].toLowerCase()}${lastText.substring(1)}';
+}

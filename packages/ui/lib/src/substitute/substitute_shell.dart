@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../auth/auth_cubit.dart';
 import 'substitute_texts.dart';
 
 /// The three tabs of the substitute app.
@@ -45,46 +43,6 @@ class SubstituteShell extends StatelessWidget {
             selectedIcon: Icon(Icons.person),
             label: SubstituteTexts.navProfile,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Mine oppdrag and Profil until step 9B2. The profile has the logout.
-class SubstitutePlaceholder extends StatelessWidget {
-  const SubstitutePlaceholder({super.key, required this.tab});
-
-  final SubstituteTab tab;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final (title, body) = switch (tab) {
-      SubstituteTab.day => (SubstituteTexts.navDay, ''),
-      SubstituteTab.shifts => (
-        SubstituteTexts.navShifts,
-        SubstituteTexts.comingShifts,
-      ),
-      SubstituteTab.profile => (
-        SubstituteTexts.navProfile,
-        SubstituteTexts.comingProfile,
-      ),
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: text.displaySmall),
-          const SizedBox(height: 8),
-          Text(body, style: text.bodyLarge),
-          const Spacer(),
-          if (tab == SubstituteTab.profile)
-            OutlinedButton(
-              onPressed: () => context.read<AuthCubit>().signOut(),
-              child: const Text(SubstituteTexts.signOut),
-            ),
         ],
       ),
     );

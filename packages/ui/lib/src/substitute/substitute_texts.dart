@@ -60,10 +60,129 @@ abstract final class SubstituteTexts {
   static const sendFailed = 'Svaret kom ikke fram. Sjekk nettet og prøv igjen.';
   static const close = 'Lukk';
 
-  // Placeholders until step 9B2.
-  static const comingShifts = 'Oppdragene dine kommer her.';
-  static const comingProfile = 'Profilen din kommer her.';
   static const signOut = 'Logg ut';
+
+  // Mine oppdrag (step 9B2).
+  static const myShiftsTitle = 'Mine oppdrag';
+  static const tabUpcoming = 'Kommende';
+  static const tabPast = 'Tidligere';
+  static const noUpcoming = 'Ingen oppdrag ennå.';
+  static const noUpcomingHint =
+      'Når du sier ja til et oppdrag, kommer det her.';
+  static const noPast = 'Ingen oppdrag de siste 30 dagene.';
+
+  static String statusLabel(MyShiftStatus status) => switch (status) {
+    MyShiftStatus.waiting => 'Venter på bekreftelse',
+    MyShiftStatus.confirmed => 'Bekreftet',
+    MyShiftStatus.done => 'Fullført',
+  };
+
+  static String thisWeek(int count) =>
+      '${count == 1 ? 'Ett oppdrag' : '$count oppdrag'} denne uka';
+  static String maxDays(int days) => 'Du har sagt maks $days dager i uka.';
+  static const setUnavailable = 'Sett meg utilgjengelig';
+
+  // Profil (step 9B2, sketch 04).
+  static const profileTitle = 'Min profil';
+  static String roleLine(List<String> schoolNames) =>
+      schoolNames.isEmpty ? 'Vikar' : 'Vikar · ${schoolNames.join(', ')}';
+  static String policeValid(LocalDate until) =>
+      'Politiattest gyldig til ${numericDateText(until)}';
+  static String policeExpired(LocalDate on) =>
+      'Politiattesten gikk ut ${numericDateText(on)}';
+  static const policeMissing = 'Ingen gyldig politiattest registrert';
+  static const canTeach = 'Jeg kan undervise i';
+  static const nothingToTeach = 'Skolen har ikke registrert fag ennå.';
+  static const whenWork = 'Når jeg vil jobbe';
+  static String workSummary(SubstitutePreferences p) =>
+      'Maks ${p.maxDaysPerWeek} dager i uken · tidligst '
+      '${localTimeText(p.earliestStart)} · senest ${localTimeText(p.latestEnd)}';
+  static const edit = 'Endre';
+  static const whatWeKnow = 'Dette vet systemet om meg';
+  static const assignmentsLast30 = 'Oppdrag siste 30 dager';
+  static const saidYes = 'Forespørsler jeg har sagt ja til';
+  static const knownClasses = 'Klasser jeg kjenner godt';
+  static const noHistory = 'Ingen historikk ennå.';
+  static const seeAll = 'Se alt som er lagret om meg';
+  static const profileFailed = 'Fikk ikke hentet profilen. Sjekk nettet.';
+
+  // Når jeg vil jobbe (step 9B2).
+  static const preferencesTitle = 'Når jeg vil jobbe';
+  static const weekdaysLabel = 'Dager';
+  static const earliestLabel = 'Tidligst';
+  static const latestLabel = 'Senest';
+  static const maxDaysLabel = 'Maks dager i uka';
+  static const gradesLabel = 'Trinn jeg helst vil ha';
+  static const gradesHint = 'Ingen valgt betyr at alle trinn passer.';
+  static const channelLabel = 'Varsling';
+  static String channelText(NotificationChannel channel) => switch (channel) {
+    NotificationChannel.push => 'Push',
+    NotificationChannel.sms => 'SMS',
+    NotificationChannel.both => 'Begge',
+  };
+  static const save = 'Lagre';
+  static const saving = 'Lagrer …';
+  static const saved = 'Lagret.';
+  static String preferencesRefusal(PreferencesRefusal refusal) =>
+      switch (refusal) {
+        PreferencesRefusal.earliestAfterLatest =>
+          'Dagen må starte før den slutter.',
+        PreferencesRefusal.noWeekdays => 'Velg minst én dag.',
+      };
+  static const saveFailed = 'Fikk ikke lagret. Sjekk nettet og prøv igjen.';
+
+  // Sett meg utilgjengelig (step 9B2).
+  static const unavailableTitle = 'Sett meg utilgjengelig';
+  static const unavailableIntro =
+      'Du blir ikke spurt i perioden. Du trenger ikke si hvorfor.';
+  static const restOfToday = 'Resten av i dag';
+  static const tomorrow = 'I morgen';
+  static const chooseDays = 'Velg dager';
+  static String declinedOffers(int count) =>
+      'Vi har sagt nei for deg til '
+      '${count == 1 ? 'ett åpent tilbud' : '$count åpne tilbud'}.';
+  static String conflicts(int count) =>
+      'Du har allerede ${count == 1 ? 'ett oppdrag' : '$count oppdrag'} i '
+      'perioden. Ring skolen hvis du ikke kan ta det.';
+  static const unavailableSaved = 'Du er satt som utilgjengelig.';
+  static String unavailableRefusal(UnavailableRefusal refusal) =>
+      switch (refusal) {
+        UnavailableRefusal.endsBeforeStart =>
+          'Perioden må slutte etter at den starter.',
+        UnavailableRefusal.inThePast => 'Perioden er allerede over.',
+        UnavailableRefusal.tooLong => 'En periode kan være opptil tre måneder.',
+      };
+  static const myPeriods = 'Når jeg er utilgjengelig';
+  static const noPeriods = 'Ingen perioder.';
+  static const remove = 'Fjern';
+  static const setBySchool = 'Satt av skolen';
+  static const removeFailed = 'Fikk ikke fjernet perioden. Prøv igjen.';
+
+  // Alt som er lagret om meg (step 9B2).
+  static const myDataTitle = 'Alt som er lagret om meg';
+  static const myDataIntro =
+      'Dette er alt Innhopp har lagret om deg. Ta kontakt med skolen hvis '
+      'noe er feil.';
+  static const myDataFailed = 'Fikk ikke hentet dataene. Sjekk nettet.';
+  static const sectionProfile = 'Profil';
+  static const sectionStats = 'Statistikk';
+  static const sectionOffers = 'Forespørsler';
+  static const sectionAssignments = 'Oppdrag';
+  static const sectionPeriods = 'Perioder';
+  static const sectionMessages = 'Meldinger';
+  static const sectionNotAsked = 'Hvorfor jeg ikke ble spurt';
+  static const noneYet = 'Ingenting.';
+  static const blockedClasses = 'Klasser jeg ikke blir spurt til';
+  static String offerStatusText(OfferStatus status) => switch (status) {
+    OfferStatus.queued => 'I kø',
+    OfferStatus.sent => 'Sendt',
+    OfferStatus.accepted => 'Sa ja',
+    OfferStatus.declined => 'Sa nei',
+    OfferStatus.undone => 'Angret',
+    OfferStatus.superseded => 'Tatt av en annen',
+    OfferStatus.expired => 'Utløpt',
+    OfferStatus.withdrawn => 'Trukket',
+  };
 
   // Notifications.
   static const pushYes = 'Ja, jeg tar den';

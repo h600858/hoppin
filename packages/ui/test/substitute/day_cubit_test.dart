@@ -120,6 +120,28 @@ class _FailingData extends FakeSubstituteData {
       fail
           ? Stream.error(Exception('offline'))
           : super.watchOffers(substituteId);
+
+  test('builds Mine oppdrag from the same streams', () async {
+    data.offers = [testOffer('s1', status: OfferStatus.accepted)];
+    data.shifts = {
+      's1': Doc(
+        's1',
+        testShift(
+          startsAt: DateTime(2026, 11, 19, 8, 30),
+          endsAt: DateTime(2026, 11, 19, 14),
+          status: ShiftStatus.claimed,
+          assignedSubstituteId: 'sub-kari',
+        ),
+      ),
+    };
+    final cubit = build()..start();
+    await _settle();
+    final item = cubit.state.myShifts.upcoming.single;
+    expect(item.status, MyShiftStatus.waiting);
+    expect(item.schoolName, 'Bjørkelia skole');
+    expect(cubit.state.myShifts.thisWeek, 1);
+    await cubit.close();
+  });
 }
 
 /// Lets the streams deliver.
