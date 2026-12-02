@@ -111,7 +111,25 @@ describe("fcmPush", () => {
     expect(result).toEqual({ outcome: { status: "sent", providerMessageId: "msg-1-0" }, invalid: [] });
     expect(fcm.calls).toHaveLength(2);
     expect(fcm.calls[0]).toMatchObject({ fids: ["f1"], android: { priority: "high" }, data: { offerId: "o1" } });
-    expect(fcm.calls[1]).toMatchObject({ tokens: ["t1"], notification: { title: "Vikar tor 19.11", body: "5A norsk" } });
+    expect(fcm.calls[1]).toMatchObject({ tokens: ["t1"] });
+  });
+
+  it("sends offers as data only, so the app draws them with buttons on Android", async () => {
+    const fcm = fakeFcm();
+    await fcmPush(fcm).send(push([{ idType: "token", token: "t1" }]));
+    const message = fcm.calls[0]!;
+    expect(message.notification).toBeUndefined();
+    expect(message.data).toEqual({ kind: "offer", offerId: "o1", title: "Vikar tor 19.11", body: "5A norsk" });
+    expect(message.apns.payload).toEqual({
+      aps: { alert: { title: "Vikar tor 19.11", body: "5A norsk" }, sound: "default" },
+    });
+  });
+
+  it("sends other pushes, such as escalations to staff, as plain notifications", async () => {
+    const fcm = fakeFcm();
+    await fcmPush(fcm).send({ ...push([{ idType: "token", token: "t1" }]), data: { kind: "escalation", shiftId: "s1" } });
+    expect(fcm.calls[0]).toMatchObject({ notification: { title: "Vikar tor 19.11", body: "5A norsk" } });
+    expect(fcm.calls[0]!.apns.payload).toBeUndefined();
   });
 
   it("reports devices FCM says are gone, and still counts the push as sent", async () => {

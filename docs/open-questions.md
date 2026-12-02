@@ -113,9 +113,14 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     API, med `parseDeliveryReport` for webhooken. Numre i `SMS_WHITELIST` og
     `SMS_WEBHOOK_KEY` settes for testprosjektet. Sjekk om leverandøren kan signere
     rapportene i stedet for en nøkkel i adressen.
-24. **Push med knapper.** Handlingsknappene «Ja, jeg tar den» og «Kan ikke» krever
-    trolig rene datameldinger som appen viser selv (steg 9). Avgjør formatet i
-    `fcmPush`, og om iOS og Android skal behandles ulikt.
+24. ~~**Push med knapper.**~~ Besvart 2026-12-02: rene datameldinger på Android som
+    appen viser med knapper, og knappene åpner appen (2a), se decisions/0016. iOS
+    får knapper (kategori) i steg 12.
+31. **Svar fra pushen uten å åpne appen (2b).** Ta opp igjen i piloten: trykker
+    vikarene ja i pushen og blir irritert over at appen åpnes? Krever Firebase i
+    bakgrunnsisolaten og et nytt varsel med resultatet.
+32. **Notat fra læreren.** Skisse 02 har et notat fra læreren på forespørselen. Det
+    hører til lærerens del i steg 10, og må gjennom regel 11 (ingen fraværsgrunn).
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

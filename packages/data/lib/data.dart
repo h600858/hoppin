@@ -5,4 +5,5 @@ export 'src/firebase_substitute_actions.dart';
 export 'src/firestore_codec.dart';
 export 'src/firestore_substitute_data.dart';
 export 'src/hello_service.dart';
+export 'src/offer_notifications.dart';
 export 'src/innhopp_backend.dart';

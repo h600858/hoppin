@@ -137,11 +137,25 @@ export interface FcmSender {
 }
 
 export type FcmMulticast = {
-  notification: { title: string; body: string };
+  /** Left out for the substitute's offers, so Android hands them to the app (see [APP_DRAWN]). */
+  notification?: { title: string; body: string };
   data: Record<string, string>;
   android: { priority: "high" };
-  apns: { headers: Record<string, string> };
+  apns: {
+    headers: Record<string, string>;
+    payload?: { aps: { alert: { title: string; body: string }; sound: string } };
+  };
 } & ({ fids: string[] } | { tokens: string[] });
+
+/**
+ * Pushes the app draws itself on Android (step 9B, decisions/0016): FCM sends
+ * them data only, with the title and body in data, and the app shows them
+ * with the buttons «Ja, jeg tar den» and «Kan ikke». The closed notice uses
+ * the same notification ID, so it replaces the offer instead of standing
+ * beside it. iOS shows the alert from apns as before; buttons there come in
+ * step 12.
+ */
+const APP_DRAWN = new Set(["offer", "offer_closed"]);
 
 /**
  * firebase-admin has one overload for FIDs and one for tokens. This picks the
@@ -167,13 +181,21 @@ export function fcmPush(sender: FcmSender): PushGateway {
       if (push.devices.length === 0) {
         return { outcome: { status: "failed", error: "no_devices" }, invalid: [] };
       }
-      const base = {
-        notification: { title: push.title, body: push.body },
-        data: { ...push.data },
-        // Offers are time critical: wake the phone.
-        android: { priority: "high" as const },
-        apns: { headers: { "apns-priority": "10" } },
-      };
+      const appDrawn = APP_DRAWN.has(push.data.kind ?? "");
+      const alert = { title: push.title, body: push.body };
+      const base = appDrawn
+        ? {
+            data: { ...push.data, title: push.title, body: push.body },
+            // Offers are time critical: wake the phone.
+            android: { priority: "high" as const },
+            apns: { headers: { "apns-priority": "10" }, payload: { aps: { alert, sound: "default" } } },
+          }
+        : {
+            notification: alert,
+            data: { ...push.data },
+            android: { priority: "high" as const },
+            apns: { headers: { "apns-priority": "10" } },
+          };
       let firstId: string | null = null;
       let firstError: string | null = null;
       const invalid: PushDevice[] = [];

@@ -31,6 +31,9 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  # Norwegian in Flutter's own widgets (step 9B).
+  flutter_localizations:
+    sdk: flutter
   data:
     path: ../../packages/data
   domain:

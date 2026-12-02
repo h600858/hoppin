@@ -24,6 +24,7 @@ export 'src/models/tenant.dart';
 export 'src/models/timetable_entry.dart';
 export 'src/offer_status.dart';
 export 'src/shift_status.dart';
+export 'src/substitute/day_overview.dart';
 export 'src/substitute/idempotency_key.dart';
 export 'src/substitute/my_data.dart';
 export 'src/substitute/push_service.dart';

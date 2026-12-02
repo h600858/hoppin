@@ -69,9 +69,10 @@ class MyData {
   final List<MyNotAsked> notAsked;
 }
 
-Map<Object?, Object?> _mapOf(Object? value, String label) => value is Map
-    ? value.cast<Object?, Object?>()
-    : throw FormatException('$label: forventet et objekt', value);
+Map<Object?, Object?> _mapOf(Object? value, String label) =>
+    value is Map
+        ? value.cast<Object?, Object?>()
+        : throw FormatException('$label: forventet et objekt', value);
 
 /// A shift as the substitute may see it: when, where and what. Never who is
 /// away.

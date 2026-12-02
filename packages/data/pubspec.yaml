@@ -16,6 +16,8 @@ dependencies:
   cloud_firestore: ^7.1.0
   cloud_functions: ^7.0.1
   firebase_messaging: ^17.0.1
+  # 19.x: 20 changed the API and 21 needs Flutter 3.38 (decisions/0016).
+  flutter_local_notifications: ^19.5.0
   domain:
     path: ../domain
 dev_dependencies:

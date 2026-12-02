@@ -29,7 +29,11 @@ class Escalation {
       schoolId: r.documentId('schoolId'),
       shiftId: r.documentId('shiftId'),
       decisionId: r.documentId('decisionId'),
-      notifiedStaffIds: r.list('notifiedStaffIds', readDocumentId, unique: true),
+      notifiedStaffIds: r.list(
+        'notifiedStaffIds',
+        readDocumentId,
+        unique: true,
+      ),
       asked: r.list(
         'asked',
         (value, label) => readObject(value, label, EscalationAsked._read),

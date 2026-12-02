@@ -9,7 +9,8 @@ import 'support/fixtures.dart';
 
 void main() {
   final fixtures =
-      (readFixture('callables/callables.json') as Map<String, Object?>)['MyDataResponse']
+      (readFixture('callables/callables.json')
+              as Map<String, Object?>)['MyDataResponse']
           as Map<String, Object?>;
   final valid = (fixtures['valid'] as List).cast<Map<String, Object?>>();
   final invalid = (fixtures['invalid'] as List).cast<Map<String, Object?>>();

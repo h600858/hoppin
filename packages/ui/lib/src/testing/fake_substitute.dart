@@ -19,11 +19,20 @@ class FakeSubstituteData implements SubstituteData {
   /// Sends the current values to every open stream.
   void changed() => _changes.add(null);
 
-  Stream<T> _watch<T>(T Function() read) async* {
-    yield read();
-    await for (final _ in _changes.stream) {
-      yield read();
-    }
+  /// A StreamController, not an async* generator: cancelling a generator
+  /// that waits in `await for` only completes when the next change comes,
+  /// so `cubit.close()` would hang in the tests.
+  Stream<T> _watch<T>(T Function() read) {
+    StreamSubscription<void>? changes;
+    late final StreamController<T> controller;
+    controller = StreamController<T>(
+      onListen: () {
+        controller.add(read());
+        changes = _changes.stream.listen((_) => controller.add(read()));
+      },
+      onCancel: () => changes?.cancel(),
+    );
+    return controller.stream;
   }
 
   @override
@@ -41,13 +50,12 @@ class FakeSubstituteData implements SubstituteData {
       _watch(() => shifts[shiftId]);
 
   @override
-  Stream<List<Doc<Assignment>>> watchAssignments(String substituteId) =>
-      _watch(
-        () => [
-          for (final a in assignments)
-            if (a.data.substituteId == substituteId) a,
-        ],
-      );
+  Stream<List<Doc<Assignment>>> watchAssignments(String substituteId) => _watch(
+    () => [
+      for (final a in assignments)
+        if (a.data.substituteId == substituteId) a,
+    ],
+  );
 
   @override
   Stream<List<Doc<Availability>>> watchAvailability(String substituteId) =>
@@ -165,15 +173,17 @@ class FakeSubstituteActions implements SubstituteActions {
   }
 }
 
-/// A [PushService] for tests: call [open] to act as if she tapped a push.
+/// A [PushService] for tests: call [tap] to act as if she tapped a push, or
+/// one of its buttons.
 class FakePushService implements PushService {
-  final _opened = StreamController<String>.broadcast();
+  final _taps = StreamController<PushTap>.broadcast();
   bool started = false;
 
-  void open(String offerId) => _opened.add(offerId);
+  void tap(String offerId, [PushAction action = PushAction.open]) =>
+      _taps.add(PushTap(offerId, action));
 
   @override
-  Stream<String> get openedOffers => _opened.stream;
+  Stream<PushTap> get taps => _taps.stream;
 
   @override
   Future<void> start() async {

@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-01 (steg 9A)
+Sist oppdatert: 2026-12-02 (steg 9B1)
 
 ## Gjort
 
@@ -193,17 +193,42 @@ alle emulatortester grønne.
 - **9A.5 Tester:** callablene mot minnedatabasen (119 av 119 emulatortester grønne),
   `MyData` mot fixturene, og app-tester for push.
 
+**Steg 9B1: Morgenen i vikarappen** er skrevet (decisions/0016). **Ikke verifisert
+ennå:** Dart-koden er skrevet uten tilgang til Dart.
+
+- **9B1.1 Dagen min:** `buildDayOverview` i `packages/domain` (én rad per oppdrag, fem
+  merkelapper, mørk linje for åpne tilbud, prikker i ukestripen), `DayCubit` og
+  `DayView` i `packages/ui`.
+- **9B1.2 Forespørselen:** `OfferAnswerCubit` og `OfferView`: ja, nei, nei for hele
+  dagen, angre innen angrevinduet og nedtelling. Svar fra pushen gis én gang når
+  tilbudet er lest.
+- **9B1.3 Knapper i pushen:** `fcmPush` sender tilbud og «tatt» som rene datameldinger.
+  Appen viser dem med knapper (`offer_notifications.dart`), også når den er lukket.
+  `PushService.taps` med `PushTap`. Desugaring og mottaker i Android-bygget.
+- **9B1.4 Skall og norsk:** bunnmeny (Dagen, Mine oppdrag, Profil) i en `ShellRoute`,
+  forespørselen i fullskjerm på `/vikar/tilbud/:id`, `flutter_localizations` med `nb`.
+- **9B1.5 Tester:** domene, formattering, begge cubitene, begge skjermene, skallet,
+  varsel-hjelperne i data og app-tester for push med ja og nei.
+
 ## Neste steg
 
-1. `flutter pub get` i rota (ny pakke `firebase_messaging`), så `dart format apps
-   packages`, `flutter analyze`, `dart test` i `packages/domain`, `flutter test` i
-   `packages/ui` og `apps/mobile`, `npm test` og `npm run test:emulator:ci`.
-2. **Steg 9B:** skjermene (dagen min, forespørselen, mine oppdrag, profil,
-   utilgjengelig, innsyn), knapper i pushen med `flutter_local_notifications` og norsk
-   datovelger med `flutter_localizations`. Eirik skriver `buildDayOverview` og
-   `OfferAnswerCubit`.
+1. `flutter pub get` i rota (nye pakker `flutter_local_notifications` og
+   `flutter_localizations`), så `dart format apps packages`, `flutter analyze`,
+   `dart test` i `packages/domain`, `flutter test` i `packages/data`, `packages/ui` og
+   `apps/mobile`, og `npm test` i `functions`.
+2. **Steg 9B2:** Mine oppdrag, profil med preferanser, utilgjengelig med norsk
+   datovelger, og innsynet «Mine data».
 
 ## Prøv selv i emulatoren
+
+**Vikarappen om morgenen (steg 9B1):**
+
+1. Gjør som i steg 8A under til tilbudene er sendt 06:30.
+2. Start mobilappen mot emulatorene og logg inn som Kari (`00000101`). Velg torsdag
+   19. november i ukestripen: oppdraget står som «Ledig nå» med nedtelling.
+3. Trykk på raden og «Ja, jeg tar den». Raden blir «Ditt», og SMS-en til Kari sendes
+   ikke, siden tilbudet er åpnet.
+4. Knappene i pushen krever FCM og en ekte telefon, og prøves i steg 12.
 
 **Eskalering (steg 8B):**
 

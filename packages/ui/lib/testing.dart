@@ -5,3 +5,4 @@ library;
 
 export 'src/testing/fake_auth_service.dart';
 export 'src/testing/fake_substitute.dart';
+export 'src/testing/substitute_builders.dart';

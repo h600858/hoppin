@@ -204,7 +204,8 @@ Node 24, JDK 21). Oppgraderes Flutter lokalt, må versjonen i CI endres samtidig
 
 Godkjent, Dart: flutter_bloc, go_router, bloc_test, mocktail, flutter_lints, lints,
 test, firebase_core, firebase_auth, cloud_firestore, cloud_functions,
-firebase_messaging, flutter_local_notifications, flutter_localizations (fra SDK-en).
+firebase_messaging, flutter_local_notifications (låst til 19.x, decisions/0016),
+flutter_localizations (fra SDK-en).
 Godkjent, functions: firebase-functions, firebase-admin, typescript (~6.0, fordi
 typescript-eslint ikke støtter 7), @types/node, eslint, @eslint/js, typescript-eslint,
 vitest, @firebase/rules-unit-testing, firebase, firebase-tools, ajv, ajv-formats,

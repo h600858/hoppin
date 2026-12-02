@@ -72,7 +72,7 @@ class FirestoreSubstituteData implements SubstituteData {
       .snapshots()
       .map((snap) => _doc(snap, School.fromMap)?.data);
 
-  static bool _isPermissionDenied(Object error) =>
+  static bool _isPermissionDenied(Object? error) =>
       error is FirebaseException && error.code == 'permission-denied';
 
   static Doc<T>? _doc<T>(
