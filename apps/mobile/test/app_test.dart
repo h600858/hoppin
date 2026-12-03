@@ -11,9 +11,18 @@ import 'package:ui/ui.dart';
 void main() {
   late FakeSubstituteData data;
   late FakeSubstituteActions actions;
+  late FakeStaffData staffData;
+  late FakeStaffActions staffActions;
 
   setUp(() {
     actions = FakeSubstituteActions();
+    staffActions = FakeStaffActions();
+    staffData =
+        FakeStaffData()
+          ..profile = testStaff()
+          ..entries = testThursday()
+          ..absences = [testAbsence()]
+          ..shifts = [testAbsenceShift()];
     data =
         FakeSubstituteData()
           ..offers = [testOffer('s1')]
@@ -33,6 +42,8 @@ void main() {
     authService: FakeAuthService(session: session),
     substituteData: data,
     substituteActions: actions,
+    staffData: staffData,
+    staffActions: staffActions,
     pushFor: push == null ? null : (_) => push,
     clock: () => DateTime.utc(2026, 11, 19, 5, 40),
   );
@@ -95,12 +106,6 @@ void main() {
     expect(find.text(SubstituteTexts.dayTitle), findsOneWidget);
     expect(find.text('Ledig nå'), findsOneWidget);
     expect(find.text(SubstituteTexts.navShifts), findsOneWidget);
-  });
-
-  testWidgets('staff still get the temporary start page', (tester) async {
-    await tester.pumpWidget(app(session: staffSession()));
-    await tester.pumpAndSettle();
-    expect(find.text('Du er logget inn som ansatt.'), findsOneWidget);
   });
 
   testWidgets('logs in a substitute, and out again from Profil', (
@@ -215,13 +220,6 @@ void main() {
       expect(find.text(SubstituteTexts.taken), findsOneWidget);
     });
 
-    testWidgets('does not start for staff', (tester) async {
-      final push = FakePushService();
-      await tester.pumpWidget(app(session: staffSession(), push: push));
-      await tester.pumpAndSettle();
-      expect(push.started, isFalse);
-    });
-
     testWidgets('stops when she logs out', (tester) async {
       tallPhone(tester);
       final push = FakePushService();
@@ -297,5 +295,84 @@ void main() {
       expect(find.text(SubstituteTexts.myDataTitle), findsOneWidget);
       expect(actions.calls, ['myData']);
     });
+  });
+
+  group('staff (step 10B)', () {
+    testWidgets('land on Mine fravær', (tester) async {
+      tallPhone(tester);
+      await tester.pumpWidget(app(session: staffSession()));
+      await tester.pumpAndSettle();
+      expect(find.text(StaffTexts.homeTitle), findsOneWidget);
+      expect(find.text('Hei, Eva'), findsOneWidget);
+      expect(find.text('0 av 1 time dekket'), findsOneWidget);
+      // No bottom navigation for staff.
+      expect(find.text(SubstituteTexts.navShifts), findsNothing);
+    });
+
+    testWidgets('report, see the receipt, and Ferdig goes back', (
+      tester,
+    ) async {
+      tallPhone(tester);
+      await tester.pumpWidget(app(session: staffSession()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('report')));
+      await tester.pumpAndSettle();
+      expect(find.text(StaffTexts.noteWarning), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+      expect(staffActions.calls.single, startsWith('reportAbsence '));
+      expect(find.text(StaffTexts.receiptTitle), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, StaffTexts.done));
+      await tester.pumpAndSettle();
+      expect(find.text(StaffTexts.homeTitle), findsOneWidget);
+    });
+
+    testWidgets('open an absence from the list', (tester) async {
+      tallPhone(tester);
+      await tester.pumpWidget(app(session: staffSession()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('absence-abs-eva')));
+      await tester.pumpAndSettle();
+      expect(find.text(StaffTexts.absenceTitle), findsOneWidget);
+      expect(find.text('VENTER'), findsOneWidget);
+    });
+
+    testWidgets('push starts, and «dekket» opens Mine fravær', (tester) async {
+      tallPhone(tester);
+      final push = FakePushService();
+      await tester.pumpWidget(app(session: staffSession(), push: push));
+      await tester.pumpAndSettle();
+      expect(push.started, isTrue);
+
+      await tester.tap(find.byKey(const Key('absence-abs-eva')));
+      await tester.pumpAndSettle();
+      push.tapCovered();
+      await tester.pumpAndSettle();
+      expect(find.text(StaffTexts.homeTitle), findsOneWidget);
+    });
+
+    testWidgets('log out from the menu', (tester) async {
+      tallPhone(tester);
+      await tester.pumpWidget(app(session: staffSession()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(StaffTexts.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(StaffTexts.signOut));
+      await tester.pumpAndSettle();
+      expect(find.text('Logg inn med telefonnummeret ditt'), findsOneWidget);
+    });
+  });
+
+  test('absenceLocation carries the first dispatch time', () {
+    expect(absenceLocation('abs-1'), '/ansatt/fravaer/abs-1');
+    expect(
+      absenceLocation(
+        'abs-1',
+        firstDispatchAt: DateTime.utc(2026, 11, 19, 5, 30),
+      ),
+      '/ansatt/fravaer/abs-1?forste=2026-11-19T05%3A30%3A00.000Z',
+    );
   });
 }

@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-03 (steg 10A)
+Sist oppdatert: 2026-12-03 (steg 10B)
 
 ## Gjort
 
@@ -242,14 +242,38 @@ her mot minnedatabasen; regeltestene krever ekte emulator.
 - **10A.6 Tester:** enhetstester, emulatortester for callablen og pushen, regeltester,
   skjema og fixturer, og Dart-modellene for de nye feltene.
 
+**Steg 10B: Lærerappen** er skrevet (decisions/0019). **Ikke verifisert ennå:**
+Dart-koden er skrevet uten tilgang til Dart.
+
+- **10B.1 Domene:** `StaffData` og `StaffActions` med `AbsenceRequest` og
+  `AbsenceReceipt`. Eirik skriver `lessonsOn` (timene hennes en dag) og
+  `coverStatusOf` (dekket, venter eller trukket). Testene ligger klare.
+- **10B.2 Data:** `FirestoreStaffData` (profil, fravær, oppdrag og timeplan) og
+  `FirebaseStaffActions` (`reportAbsence` og `withdrawAbsence`).
+- **10B.3 Mine fravær:** `StaffHomeCubit` og `StaffHomeView` på `/ansatt`, med «2 av 3
+  timer dekket» som endres med en gang, og Logg ut i menyen.
+- **10B.4 Meld fravær:** `ReportAbsenceCubit` og `ReportAbsenceView` på `/ansatt/meld`:
+  i morgen, i dag eller en dato, hele dagen, deler av dagen eller flere dager, timene
+  fra timeplanen og beskjed til vikaren med advarsel.
+- **10B.5 Kvittering:** `AbsenceCubit` og `AbsenceView` på `/ansatt/fravaer/:id`, med
+  status per time, første utsending og «Jeg er frisk likevel, trekk meldingen».
+- **10B.6 Push for ansatte:** enheten registreres også for ansatte, og «dekket» åpner
+  Mine fravær.
+- **10B.7 Beskjed til vikaren:** vises i forespørselen og i Mine oppdrag.
+- **10B.8 Tester:** domene, data, alle tre cubitene, skjermene og app-tester for
+  innlogging, melding, kvittering, push og utlogging.
+
 ## Neste steg
 
-1. Skriv `planAbsenceReport` og `isNewlyCovered`, og kjør `npm run gen:types`, `npm run
-   lint`, `npm test` og `npm run test:emulator:ci` i `functions`, og `dart test` i
-   `packages/domain`.
-2. **Steg 10B:** lærerappen: startside, meld fravær, kvittering og push for ansatte.
+1. Skriv `lessonsOn` og `coverStatusOf`, og kjør `flutter analyze` og testene i
+   `packages/domain`, `packages/data`, `packages/ui` og `apps/mobile`.
+2. **Steg 11:** admin-web: innboks, oppdrag som trenger en person, og manuell tildeling.
 
 ## Prøv selv i emulatoren
+
+**Lærerappen (steg 10B):** seed på nytt og logg inn som Eva Fjeld (`staff-5a`) med
+`00000007`. Meld fravær for i morgen og se kvitteringen. Logg inn som
+Kari i et annet vindu, si ja, og se at timen blir «Dekket» etter angrefristen.
 
 **Meld fravær (steg 10A):** seed på nytt (`npm run seed`), siden oppdrag og fravær har
 fått et nytt felt. Kall `reportAbsence` som Eva Fjeld (`staff-5a`) fra appen i 10B, eller
@@ -335,7 +359,7 @@ i en test. Svaret har oppdragene og når første forespørsel går ut. Bekreft o
 
 ## Kjente problemer
 
-- **Dart-koden for steg 9A, 9B1 og 9B2 er skrevet uten tilgang til Dart og
+- **Dart-koden for steg 9A, 9B1, 9B2 og 10B er skrevet uten tilgang til Dart og
   Flutter**, og emulatortestene er bare kjørt mot minnedatabasen. Kjør alt før commit.
 - Pushen «timene dine er dekket» sendes ikke i stilletiden, og kommer ikke senere.
 - Vakten for regel 11 kan stoppe en uskyldig beskjed til vikaren, for eksempel med ordet
@@ -365,8 +389,9 @@ i en test. Svaret har oppdragene og når første forespørsel går ut. Bekreft o
 - På Android kan Firebase lese SMS-koden selv. Appen ber likevel om koden, så alle
   plattformer går samme vei.
 - En innlogging uten claims (for eksempel avbrutt kobling) må logge inn på nytt.
-- Den midlertidige innlogget-siden viser rolle, ikke navn. Navnet kommer med profilen i
-  steg 9.
+- Ansatte på flere skoler melder fravær på den første skolen i `schoolIds`.
+- Er appen åpen når alle timene blir dekket, vises ingen push. Statusen endres på
+  skjermen.
 - Tidskollisjon gjelder hele oppdraget, også fritimer mellom timene.
 - Grensen på 14 dager for langtidsfravær er en konstant (`MAX_ABSENCE_DAYS`). Flyttes
   til `schoolConfigs` hvis skolene vil ha ulike grenser.

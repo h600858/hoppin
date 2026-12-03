@@ -82,6 +82,13 @@ void main() {
       expect(tapFromResponse(payload: null, actionId: yesActionId), isNull);
     });
 
+    test('the covered push to staff opens her absences', () {
+      expect(
+        tapFromData({'kind': 'covered', 'offerId': ''}),
+        const PushTap.myAbsences(),
+      );
+    });
+
     test('a push iOS showed opens the offer', () {
       expect(
         tapFromData({'kind': 'offer', 'offerId': 'o1'}),

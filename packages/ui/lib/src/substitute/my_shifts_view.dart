@@ -242,6 +242,18 @@ class MyShiftCard extends StatelessWidget {
                     color: InnhoppColors.inkMuted,
                   ),
                 ),
+              // The note from the teacher, in the app only (step 10B).
+              if (shift.substituteNote case final note?)
+                if (item.status != MyShiftStatus.done)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      note,
+                      style: text.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
             ],
           ),
         ),

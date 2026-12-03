@@ -27,19 +27,41 @@ enum PushAction {
   no,
 }
 
-final class PushTap {
-  const PushTap(this.offerId, [this.action = PushAction.open]);
+/// Where a tap leads.
+enum PushTarget {
+  /// An offer, for a substitute.
+  offer,
 
+  /// Her own absences, for staff: «Timene dine er dekket» (step 10B).
+  myAbsences,
+}
+
+final class PushTap {
+  const PushTap(this.offerId, [this.action = PushAction.open])
+    : target = PushTarget.offer;
+
+  /// The push to staff that every lesson is covered.
+  const PushTap.myAbsences()
+    : offerId = '',
+      action = PushAction.open,
+      target = PushTarget.myAbsences;
+
+  final PushTarget target;
+
+  /// Empty unless [target] is [PushTarget.offer].
   final String offerId;
   final PushAction action;
 
   @override
   bool operator ==(Object other) =>
-      other is PushTap && other.offerId == offerId && other.action == action;
+      other is PushTap &&
+      other.target == target &&
+      other.offerId == offerId &&
+      other.action == action;
 
   @override
-  int get hashCode => Object.hash(offerId, action);
+  int get hashCode => Object.hash(target, offerId, action);
 
   @override
-  String toString() => 'PushTap($offerId, ${action.name})';
+  String toString() => 'PushTap(${target.name}, $offerId, ${action.name})';
 }

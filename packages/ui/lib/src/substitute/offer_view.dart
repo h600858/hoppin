@@ -230,6 +230,12 @@ class _ShiftCard extends StatelessWidget {
             Text('STED', style: label),
             Text(where, style: text.bodyLarge),
           ],
+          if (shift.substituteNote case final note?) ...[
+            const SizedBox(height: 12),
+            Text(SubstituteTexts.noteFromTeacher.toUpperCase(), style: label),
+            const SizedBox(height: 2),
+            Text(note, key: const Key('teacher-note'), style: text.bodyLarge),
+          ],
           if (showReasons && details.offer.reasons.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(SubstituteTexts.goodToKnow.toUpperCase(), style: label),

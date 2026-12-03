@@ -35,6 +35,7 @@ abstract final class SubstituteTexts {
   // The offer.
   static const offerTitle = 'Forespørsel';
   static const canYou = 'Kan du ta dette oppdraget?';
+  static const noteFromTeacher = 'Beskjed fra læreren';
   static const goodToKnow = 'Godt å vite';
   static String answerWithin(Duration left) =>
       'Svar innen ${durationText(left)}. Først til mølla.';

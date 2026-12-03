@@ -182,6 +182,9 @@ class FakePushService implements PushService {
   void tap(String offerId, [PushAction action = PushAction.open]) =>
       _taps.add(PushTap(offerId, action));
 
+  /// A tap on «Timene dine er dekket» (step 10B).
+  void tapCovered() => _taps.add(const PushTap.myAbsences());
+
   @override
   Stream<PushTap> get taps => _taps.stream;
 

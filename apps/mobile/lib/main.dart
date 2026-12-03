@@ -21,6 +21,8 @@ Future<void> main() async {
       authService: FirebaseAuthService(),
       substituteData: FirestoreSubstituteData(),
       substituteActions: FirebaseSubstituteActions(),
+      staffData: FirestoreStaffData(),
+      staffActions: FirebaseStaffActions(),
       // No FCM in the emulator: a stand-in device instead (step 9).
       pushFor:
           (session) =>
@@ -43,12 +45,20 @@ Future<void> main() async {
 ///   /vikar/preferanser   når jeg vil jobbe, full screen (step 9B2)
 ///   /vikar/utilgjengelig sett meg utilgjengelig, full screen (step 9B2)
 ///   /vikar/mine-data     alt som er lagret om meg, full screen (step 9B2)
+///
+/// The staff part (step 10B):
+///   /ansatt                  mine fravær, and «Meld fravær»
+///   /ansatt/meld             meld fravær
+///   /ansatt/fravaer/:id      one absence. ?forste= is the first dispatch
+///                            time, right after reporting: the receipt.
 class MobileApp extends StatefulWidget {
   const MobileApp({
     super.key,
     required this.authService,
     required this.substituteData,
     required this.substituteActions,
+    required this.staffData,
+    required this.staffActions,
     this.pushFor,
     this.clock,
   });
@@ -56,8 +66,10 @@ class MobileApp extends StatefulWidget {
   final AuthService authService;
   final SubstituteData substituteData;
   final SubstituteActions substituteActions;
+  final StaffData staffData;
+  final StaffActions staffActions;
 
-  /// Push for a logged in substitute. Null means no push, as in most tests.
+  /// Push for whoever is logged in. Null means no push, as in most tests.
   final PushService Function(Session session)? pushFor;
 
   /// Now, for tests. The phone's clock otherwise.
@@ -71,11 +83,21 @@ class _MobileAppState extends State<MobileApp> {
   late final AuthCubit _auth = AuthCubit(widget.authService)..start();
   final _rootKey = GlobalKey<NavigatorState>();
 
-  /// While a substitute is logged in: who she is, her day and shifts, her
-  /// profile, and push.
+  /// Who is logged in: "substitute:<id>" or "staff:<id>", so a new login
+  /// starts over and the same one does nothing.
+  String? _sessionKey;
+
+  /// While a substitute is logged in: who she is, her day and shifts, and
+  /// her profile.
   String? _substituteId;
   DayCubit? _day;
   ProfileCubit? _profile;
+
+  /// While a staff member is logged in (step 10B): who, and her absences.
+  StaffClaims? _staff;
+  StaffHomeCubit? _staffHome;
+
+  /// Push, for both.
   PushService? _push;
   StreamSubscription<PushTap>? _taps;
   late final StreamSubscription<AuthState> _authListener;
@@ -87,31 +109,45 @@ class _MobileAppState extends State<MobileApp> {
     _onAuthChanged(_auth.state);
   }
 
-  /// Starts and stops what belongs to a substitute's login. The DayCubit is
-  /// made before anything awaits, so it is there when the router builds
-  /// /vikar for the same change.
+  /// Starts and stops what belongs to a login. The cubits are made before
+  /// anything awaits, so they are there when the router builds the start
+  /// page for the same change.
   void _onAuthChanged(AuthState state) {
-    final claims =
-        state is SignedIn && state.session.isSubstitute
-            ? state.session.claims
-            : null;
-    if (state is! SignedIn || claims is! SubstituteClaims) {
-      unawaited(_endSubstitute());
-      return;
+    final claims = state is SignedIn ? state.session.claims : null;
+    final key = switch (claims) {
+      SubstituteClaims(:final substituteId) => 'substitute:$substituteId',
+      StaffClaims(:final staffId) => 'staff:$staffId',
+      _ => null,
+    };
+    if (key == _sessionKey) return;
+    unawaited(_endSession());
+    if (state is! SignedIn || key == null) return;
+    _sessionKey = key;
+
+    switch (claims) {
+      case SubstituteClaims(:final substituteId):
+        _substituteId = substituteId;
+        _day = DayCubit(
+          data: widget.substituteData,
+          substituteId: substituteId,
+          clock: widget.clock,
+        )..start();
+        _profile = ProfileCubit(
+          data: widget.substituteData,
+          substituteId: substituteId,
+          clock: widget.clock,
+        )..start();
+      case final StaffClaims staff:
+        _staff = staff;
+        _staffHome = StaffHomeCubit(
+          data: widget.staffData,
+          staffId: staff.staffId,
+          clock: widget.clock,
+        )..start();
+      default:
+        return;
     }
-    if (_substituteId == claims.substituteId) return;
-    unawaited(_endSubstitute());
-    _substituteId = claims.substituteId;
-    _day = DayCubit(
-      data: widget.substituteData,
-      substituteId: claims.substituteId,
-      clock: widget.clock,
-    )..start();
-    _profile = ProfileCubit(
-      data: widget.substituteData,
-      substituteId: claims.substituteId,
-      clock: widget.clock,
-    )..start();
+
     final pushFor = widget.pushFor;
     if (pushFor != null) {
       final push = pushFor(state.session);
@@ -119,35 +155,46 @@ class _MobileAppState extends State<MobileApp> {
       _taps = push.taps.listen(_openFromPush);
       unawaited(
         push.start().catchError((Object _) {
-          // No push on this device: she gets SMS instead.
+          // No push on this device: substitutes get SMS instead.
         }),
       );
     }
   }
 
-  Future<void> _endSubstitute() async {
+  Future<void> _endSession() async {
     final day = _day;
     final profile = _profile;
+    final staffHome = _staffHome;
     final push = _push;
     final taps = _taps;
+    _sessionKey = null;
     _substituteId = null;
     _day = null;
     _profile = null;
+    _staff = null;
+    _staffHome = null;
     _push = null;
     _taps = null;
     // All asked for at once, so the timers stop right away.
     await Future.wait([
       if (day != null) day.close(),
       if (profile != null) profile.close(),
+      if (staffHome != null) staffHome.close(),
       if (taps != null) taps.cancel(),
       if (push != null) push.stop(),
     ]);
   }
 
-  /// A tap on a push opens the offer, with the button's answer. The offer
-  /// screen tells the server it was opened, so no SMS follows.
+  /// A tap on a push. An offer opens with the button's answer, and the
+  /// offer screen tells the server it was opened, so no SMS follows. «Timene
+  /// dine er dekket» opens her absences.
   void _openFromPush(PushTap tap) {
-    _router.go(offerLocation(tap.offerId, tap.action));
+    switch (tap.target) {
+      case PushTarget.offer:
+        _router.go(offerLocation(tap.offerId, tap.action));
+      case PushTarget.myAbsences:
+        _router.go(staffHomeLocation);
+    }
   }
 
   /// Runs the redirect again every time the login changes.
@@ -234,7 +281,14 @@ class _MobileAppState extends State<MobileApp> {
           ),
         ],
       ),
-      GoRoute(path: '/ansatt', builder: (context, state) => _staffStart()),
+      GoRoute(
+        path: staffHomeLocation,
+        builder: _staffHomePage,
+        routes: [
+          GoRoute(path: 'meld', builder: _reportPage),
+          GoRoute(path: 'fravaer/:absenceId', builder: _absencePage),
+        ],
+      ),
     ],
   );
 
@@ -306,18 +360,78 @@ class _MobileAppState extends State<MobileApp> {
     );
   }
 
-  /// Until the staff screens in step 10.
-  Widget _staffStart() {
-    final auth = _auth.state;
-    return auth is SignedIn
-        ? SignedInView(session: auth.session, appName: 'Innhopp')
-        : const SizedBox.shrink();
+  // -------------------------------------------------------------------------
+  // Staff (step 10B)
+
+  Widget _staffHomePage(BuildContext context, GoRouterState state) {
+    final home = _staffHome;
+    if (home == null) return const SizedBox.shrink();
+    return BlocProvider.value(
+      value: home,
+      child: StaffHomeView(
+        onReport: () => context.push(reportLocation),
+        onOpenAbsence: (id) => context.push(absenceLocation(id)),
+      ),
+    );
+  }
+
+  /// Back to the start page.
+  void _closeStaff(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go(staffHomeLocation);
+
+  Widget _reportPage(BuildContext context, GoRouterState state) {
+    final staff = _staff;
+    if (staff == null) return const SizedBox.shrink();
+    return BlocProvider(
+      create:
+          (_) => ReportAbsenceCubit(
+            data: widget.staffData,
+            actions: widget.staffActions,
+            tenantId: staff.tenantId,
+            // Staff belong to one school.
+            schoolId: staff.schoolIds.first,
+            staffId: staff.staffId,
+            clock: widget.clock,
+          )..start(),
+      child: ReportAbsenceView(
+        onClose: () => _closeStaff(context),
+        // The receipt replaces the form, so Ferdig goes to the start page.
+        onSent:
+            (receipt) => context.go(
+              absenceLocation(
+                receipt.absenceId!,
+                firstDispatchAt: receipt.firstDispatchAt,
+              ),
+            ),
+      ),
+    );
+  }
+
+  Widget _absencePage(BuildContext context, GoRouterState state) {
+    final staff = _staff;
+    if (staff == null) return const SizedBox.shrink();
+    final absenceId = state.pathParameters['absenceId']!;
+    final first = state.uri.queryParameters['forste'];
+    return BlocProvider(
+      create:
+          (_) => AbsenceCubit(
+            data: widget.staffData,
+            actions: widget.staffActions,
+            staffId: staff.staffId,
+            absenceId: absenceId,
+          )..start(),
+      child: AbsenceView(
+        onDone: () => _closeStaff(context),
+        firstDispatchAt: first == null ? null : DateTime.tryParse(first),
+        now: (widget.clock ?? DateTime.now)(),
+      ),
+    );
   }
 
   @override
   void dispose() {
     unawaited(_authListener.cancel());
-    unawaited(_endSubstitute());
+    unawaited(_endSession());
     _router.dispose();
     _authChanges.dispose();
     _auth.close();
@@ -385,3 +499,14 @@ String tabLocation(SubstituteTab tab) => switch (tab) {
   SubstituteTab.shifts => '/vikar/oppdrag',
   SubstituteTab.profile => '/vikar/profil',
 };
+
+const staffHomeLocation = '/ansatt';
+const reportLocation = '/ansatt/meld';
+
+/// One absence. With [firstDispatchAt], right after reporting: the receipt.
+String absenceLocation(String absenceId, {DateTime? firstDispatchAt}) {
+  final path = '/ansatt/fravaer/${Uri.encodeComponent(absenceId)}';
+  return firstDispatchAt == null
+      ? path
+      : '$path?forste=${Uri.encodeComponent(firstDispatchAt.toUtc().toIso8601String())}';
+}

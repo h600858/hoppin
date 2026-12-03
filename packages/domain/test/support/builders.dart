@@ -99,3 +99,30 @@ Doc<Assignment> testAssignment(
     feedback: null,
   ),
 );
+
+/// One of Eva Fjeld's entries in the timetable: Thursday 08:30 to 09:15, 5A
+/// norsk, valid from August.
+TimetableEntry testEntry({
+  int weekday = 4,
+  String start = '08:30',
+  String end = '09:15',
+  String? className = '5A',
+  Subject? subject = Subject.norsk,
+  LocalDate? validFrom,
+  LocalDate? validTo,
+  Role role = Role.laerer,
+}) => TimetableEntry(
+  tenantId: 'fjellvik',
+  schoolId: 'bjorkelia',
+  staffId: 'staff-5a',
+  role: role,
+  className: className,
+  subject: subject,
+  grade: className == null ? null : 5,
+  weekday: weekday,
+  startTime: LocalTime.parse(start),
+  endTime: LocalTime.parse(end),
+  room: className == null ? null : '204',
+  validFrom: validFrom ?? LocalDate(2026, 8, 17),
+  validTo: validTo,
+);

@@ -128,6 +128,12 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     dataene som en fil (dataportabilitet)? Ta med til personvernombudet sammen med 29.
 35. **Dekket i stilletiden.** Blir alle timene dekket mellom 21:00 og 06:30, får læreren
     ingen push. Skal den sendes når stilletiden er over, eller holder statusen i appen?
+36. **Frisk midt på dagen.** Appen kan bare trekke hele fraværet. Skal læreren kunne
+    korte det ned («jeg kommer etter lunsj»), eller ringer hun skolen da?
+37. **Hvor langt fram.** Datovelgeren går 92 dager fram. Planlagt fravær (kurs,
+    permisjon) meldes kanskje av skolen i stedet. Spør rektor.
+38. **Ansatte på flere skoler.** Appen bruker første skole i `schoolIds`. Trenger noen
+    ansatte å melde fravær ved to skoler samme dag?
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

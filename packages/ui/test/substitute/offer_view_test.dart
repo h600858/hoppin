@@ -82,6 +82,22 @@ void main() {
     expect(find.text(SubstituteTexts.noWholeDay), findsOneWidget);
   });
 
+  testWidgets('shows the note from the teacher (step 10B)', (tester) async {
+    data.shifts = {
+      's1': Doc(
+        's1',
+        testShift(
+          startsAt: DateTime(2026, 11, 19, 8, 30),
+          endsAt: DateTime(2026, 11, 19, 14),
+          substituteNote: 'Opplegget ligger på pulten.',
+        ),
+      ),
+    };
+    await pump(tester);
+    expect(find.text('BESKJED FRA LÆREREN'), findsOneWidget);
+    expect(find.text('Opplegget ligger på pulten.'), findsOneWidget);
+  });
+
   testWidgets('yes makes it hers, with an undo button', (tester) async {
     await pump(tester);
     await tester.tap(find.text(SubstituteTexts.yes));

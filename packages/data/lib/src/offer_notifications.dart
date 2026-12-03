@@ -99,10 +99,15 @@ PushTap? tapFromResponse({
   return PushTap(payload, action);
 }
 
-/// The tap from a push iOS showed itself: only open, no buttons yet.
+/// The tap from a push the system showed itself: the offer push on iOS
+/// (only open, no buttons yet), and the covered push to staff.
 PushTap? tapFromData(Map<String, dynamic> data) {
   final offerId = data['offerId'];
   final kind = data['kind'];
+  // To staff: every lesson is covered (step 10B). Opens her absences.
+  if (kind == 'covered') {
+    return const PushTap.myAbsences();
+  }
   if ((kind == 'offer' || kind == 'offer_closed') &&
       offerId is String &&
       offerId.isNotEmpty) {
