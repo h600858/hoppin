@@ -134,6 +134,13 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     permisjon) meldes kanskje av skolen i stedet. Spør rektor.
 38. **Ansatte på flere skoler.** Appen bruker første skole i `schoolIds`. Trenger noen
     ansatte å melde fravær ved to skoler samme dag?
+39. **Fravær over 14 dager fra admin.** `createAbsence` avviser det som appen, og
+    byggeren lager uansett ingen oppdrag for langtidsfravær. Hvordan vil rektor melde
+    en sykemelding på seks uker: som flere perioder, eller trenger vi en egen vei?
+40. **Pauset vikar med åpne tilbud.** Tilbud hun alt har fått, står til fristen. Skal
+    pause også lukke dem?
+41. **Adressen til admin web.** `admin.innhopp.no` er en plassholder i varselet. Bestemmes
+    med domenet i steg 12.
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

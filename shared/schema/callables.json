@@ -557,6 +557,228 @@
           }
         }
       ]
+    },
+    "UpdateSchoolConfigRequest": {
+      "title": "UpdateSchoolConfigRequest",
+      "description": "An admin turns dispatch or a hard filter on or off (plan 9.3, step 11A). settings is the whole wanted state of the six switches. The police certificate filter is not among them and can never be turned off (rule 10).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schoolId", "expectedVersion", "settings", "reason"],
+      "properties": {
+        "schoolId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+        "expectedVersion": {
+          "description": "The version the admin looked at. If someone else saved in between, the change is refused with stale_version.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "settings": {
+          "title": "ConfigSwitches",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dispatchEnabled", "roleMatch", "timeCollision", "classBlocks", "workingTimeLimits",
+            "alreadyAsked"
+          ],
+          "properties": {
+            "dispatchEnabled": { "type": "boolean" },
+            "roleMatch": { "type": "boolean" },
+            "timeCollision": { "type": "boolean" },
+            "classBlocks": { "type": "boolean" },
+            "workingTimeLimits": { "type": "boolean" },
+            "alreadyAsked": { "type": "boolean" }
+          }
+        },
+        "reason": { "description": "Why. Saved in the version log.", "type": "string", "maxLength": 500 }
+      }
+    },
+    "UpdateSchoolConfigResponse": {
+      "title": "UpdateSchoolConfigResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "refusal", "version"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "refusal": {
+          "description": "reason_missing: no reason given. no_change: the switches are as they were. stale_version: someone else saved first, read again.",
+          "anyOf": [
+            { "title": "ConfigRefusal", "type": "string", "enum": ["reason_missing", "no_change", "stale_version"] },
+            { "type": "null" }
+          ]
+        },
+        "version": {
+          "description": "The new version. Null when refused.",
+          "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }]
+        }
+      }
+    },
+    "CreateAbsenceRequest": {
+      "title": "CreateAbsenceRequest",
+      "description": "An admin reports an absence for a staff member at her school («Nytt behov», step 11A). The same as ReportAbsenceRequest, plus who is away and a comment for the school only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["staffId", "date", "lastDate", "from", "to", "substituteNote", "idempotencyKey", "comment"],
+      "properties": {
+        "staffId": { "description": "Who is away.", "$ref": "common.schema.json#/$defs/DocumentId" },
+        "date": { "$ref": "common.schema.json#/$defs/LocalDate" },
+        "lastDate": {
+          "description": "The last day, for an absence over several days. Null for one day.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/LocalDate" }, { "type": "null" }]
+        },
+        "from": {
+          "description": "Start on the first day. Null for midnight.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/LocalTime" }, { "type": "null" }]
+        },
+        "to": {
+          "description": "End on the last day. Null for the end of the day.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/LocalTime" }, { "type": "null" }]
+        },
+        "substituteNote": {
+          "description": "Message to the substitute. Shown in the app only, never in SMS or push.",
+          "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 300 }, { "type": "null" }]
+        },
+        "idempotencyKey": {
+          "description": "Unique per report. Repeated calls with the same key give the same result.",
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "comment": {
+          "description": "For the school only. Never shown to substitutes or sent anywhere (rule 11).",
+          "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 500 }, { "type": "null" }]
+        }
+      }
+    },
+    "CreateAbsenceResponse": {
+      "title": "CreateAbsenceResponse",
+      "description": "The same receipt as reportAbsence.",
+      "$ref": "#/$defs/ReportAbsenceResponse"
+    },
+    "UpsertSubstituteRequest": {
+      "title": "UpsertSubstituteRequest",
+      "description": "An admin adds a substitute to the register, or changes one (step 11A). Preferences, status and the login are not set here: the substitute owns her preferences, status has setSubstituteStatus, and the login is linked at first sign in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schoolId", "substituteId", "idempotencyKey", "details"],
+      "properties": {
+        "schoolId": {
+          "description": "The admin's school. A new substitute works there; a changed one must already.",
+          "$ref": "common.schema.json#/$defs/DocumentId"
+        },
+        "substituteId": {
+          "description": "Null for a new substitute.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
+        },
+        "idempotencyKey": {
+          "description": "Unique per call. Repeated calls with the same key give the same result.",
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "details": {
+          "title": "SubstituteDetails",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "phone", "email", "roles", "qualifications", "classBlocks"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "phone": { "$ref": "common.schema.json#/$defs/PhoneNumber" },
+            "email": { "anyOf": [{ "type": "string", "format": "email" }, { "type": "null" }] },
+            "roles": {
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/Role" },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "qualifications": { "$ref": "substitute.schema.json#/properties/qualifications" },
+            "classBlocks": { "$ref": "substitute.schema.json#/properties/classBlocks" }
+          }
+        }
+      }
+    },
+    "UpsertSubstituteResponse": {
+      "title": "UpsertSubstituteResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "refusal", "substituteId"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "refusal": {
+          "description": "phone_taken: someone else in the register has the number, so the login could not be linked. certificate_dates: the police certificate expires before it was issued.",
+          "anyOf": [
+            { "title": "SubstituteRefusal", "type": "string", "enum": ["phone_taken", "certificate_dates"] },
+            { "type": "null" }
+          ]
+        },
+        "substituteId": { "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }] }
+      }
+    },
+    "SetSubstituteStatusRequest": {
+      "title": "SetSubstituteStatusRequest",
+      "description": "An admin pauses a substitute or makes her active again (step 11A). Paused substitutes are not asked, but can still log in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["substituteId", "status"],
+      "properties": {
+        "substituteId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+        "status": { "type": "string", "enum": ["active", "paused"] }
+      }
+    },
+    "SetSubstituteStatusResponse": {
+      "title": "SetSubstituteStatusResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["changed"],
+      "properties": { "changed": { "description": "False when she already had the status.", "type": "boolean" } }
+    },
+    "SubstituteFiguresRequest": {
+      "title": "SubstituteFiguresRequest",
+      "description": "The two numbers the register shows for each substitute at the school (step 11A). The statistics themselves stay closed to admins.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schoolId"],
+      "properties": { "schoolId": { "$ref": "common.schema.json#/$defs/DocumentId" } }
+    },
+    "SubstituteFiguresResponse": {
+      "title": "SubstituteFiguresResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["figures"],
+      "properties": {
+        "figures": {
+          "type": "array",
+          "items": {
+            "title": "SubstituteFigures",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["substituteId", "assignmentsLast30Days", "acceptRate"],
+            "properties": {
+              "substituteId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+              "assignmentsLast30Days": { "type": "integer", "minimum": 0 },
+              "acceptRate": {
+                "description": "Share of offers she said yes to, 0 to 1. Null with fewer than 5 offers, shown as «Ny».",
+                "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }]
+              }
+            }
+          }
+        }
+      }
+    },
+    "CloseAdminTaskRequest": {
+      "title": "CloseAdminTaskRequest",
+      "description": "An admin marks a task in the inbox as handled (step 11A). Escalations are closed by their three actions, not here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId"],
+      "properties": { "taskId": { "$ref": "common.schema.json#/$defs/DocumentId" } }
+    },
+    "CloseAdminTaskResponse": {
+      "title": "CloseAdminTaskResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["closed"],
+      "properties": {
+        "closed": { "description": "False when it was already closed, or is an escalation.", "type": "boolean" }
+      }
     }
   }
 }

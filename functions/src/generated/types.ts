@@ -63,6 +63,10 @@ export type Subject =
  * Class as the school writes it, for example 5B.
  */
 export type ClassName = string;
+/**
+ * Classes this substitute must not be asked for. Internal, visible to the substitute on access request (plan 6.2).
+ */
+export type ClassBlocks = ClassBlock[];
 export type OfferStatus =
   "queued" | "sent" | "accepted" | "declined" | "expired" | "superseded" | "withdrawn" | "undone";
 export type Channel = "push" | "sms";
@@ -70,6 +74,16 @@ export type Channel = "push" | "sms";
  * After ok, the app must refresh the ID token to get the new claims.
  */
 export type LinkAccountResponse = LinkAccountLinked | LinkAccountRejected;
+export type ConfigRefusal = "reason_missing" | "no_change" | "stale_version";
+/**
+ * Firestore document ID.
+ */
+export type DocumentId1 = string;
+/**
+ * Firestore document ID.
+ */
+export type DocumentId2 = string;
+export type SubstituteRefusal = "phone_taken" | "certificate_dates";
 export type ShiftStatus =
   | "pending"
   | "offering"
@@ -85,6 +99,15 @@ export type ShiftStatus =
  * Custom claims on a Firebase Auth user (decisions/0009). Set by functions at first login (step 6). Firestore rules and callables read rights from here.
  */
 export type AuthClaims = StaffClaims | SubstituteClaims;
+/**
+ * Firestore document ID.
+ */
+export type DocumentId3 = string;
+/**
+ * The switches an admin may turn on and off. The police certificate filter is not one of them (rule 10).
+ */
+export type ConfigSetting =
+  "dispatchEnabled" | "roleMatch" | "timeCollision" | "classBlocks" | "workingTimeLimits" | "alreadyAsked";
 export type HardFilterName =
   | "police_certificate"
   | "inactive"
@@ -136,6 +159,18 @@ export interface AllSchemas {
   MyDataShift?: MyDataShift;
   LinkAccountRequest?: LinkAccountRequest;
   LinkAccountResponse?: LinkAccountResponse;
+  UpdateSchoolConfigRequest?: UpdateSchoolConfigRequest;
+  UpdateSchoolConfigResponse?: UpdateSchoolConfigResponse;
+  CreateAbsenceRequest?: CreateAbsenceRequest;
+  CreateAbsenceResponse?: CreateAbsenceResponse;
+  UpsertSubstituteRequest?: UpsertSubstituteRequest;
+  UpsertSubstituteResponse?: UpsertSubstituteResponse;
+  SetSubstituteStatusRequest?: SetSubstituteStatusRequest;
+  SetSubstituteStatusResponse?: SetSubstituteStatusResponse;
+  SubstituteFiguresRequest?: SubstituteFiguresRequest;
+  SubstituteFiguresResponse?: SubstituteFiguresResponse;
+  CloseAdminTaskRequest?: CloseAdminTaskRequest;
+  CloseAdminTaskResponse?: CloseAdminTaskResponse;
   DocumentId?: DocumentId;
   Instant?: Instant;
   LocalDate?: LocalDate;
@@ -156,6 +191,7 @@ export interface AllSchemas {
   Assignment?: Assignment;
   Availability?: Availability;
   CallResult?: CallResult;
+  ConfigVersion?: ConfigVersion;
   Decision?: Decision;
   DevClock?: DevClock;
   Escalation?: Escalation;
@@ -163,7 +199,7 @@ export interface AllSchemas {
   Offer?: Offer;
   PushToken?: PushToken;
   School?: School;
-  SchoolConfig?: SchoolConfig;
+  SchoolConfig?: SchoolConfig1;
   Shift?: Shift;
   ShiftEvent?: ShiftEvent;
   ShortLink?: ShortLink;
@@ -442,10 +478,7 @@ export interface Substitute {
   roles: Role[];
   qualifications: Qualifications;
   preferences: SubstitutePreferences;
-  /**
-   * Classes this substitute must not be asked for. Internal, visible to the substitute on access request (plan 6.2).
-   */
-  classBlocks: ClassBlock[];
+  classBlocks: ClassBlocks;
 }
 export interface Qualifications {
   teacherEducation: boolean;
@@ -593,6 +626,166 @@ export interface LinkAccountRejected {
    */
   reason: "ikke_registrert" | "ingen_tilgang" | "flere_roller";
 }
+/**
+ * An admin turns dispatch or a hard filter on or off (plan 9.3, step 11A). settings is the whole wanted state of the six switches. The police certificate filter is not among them and can never be turned off (rule 10).
+ */
+export interface UpdateSchoolConfigRequest {
+  schoolId: DocumentId;
+  /**
+   * The version the admin looked at. If someone else saved in between, the change is refused with stale_version.
+   */
+  expectedVersion: number;
+  settings: ConfigSwitches;
+  /**
+   * Why. Saved in the version log.
+   */
+  reason: string;
+}
+export interface ConfigSwitches {
+  dispatchEnabled: boolean;
+  roleMatch: boolean;
+  timeCollision: boolean;
+  classBlocks: boolean;
+  workingTimeLimits: boolean;
+  alreadyAsked: boolean;
+}
+export interface UpdateSchoolConfigResponse {
+  ok: boolean;
+  /**
+   * reason_missing: no reason given. no_change: the switches are as they were. stale_version: someone else saved first, read again.
+   */
+  refusal: ConfigRefusal | null;
+  /**
+   * The new version. Null when refused.
+   */
+  version: number | null;
+}
+/**
+ * An admin reports an absence for a staff member at her school («Nytt behov», step 11A). The same as ReportAbsenceRequest, plus who is away and a comment for the school only.
+ */
+export interface CreateAbsenceRequest {
+  staffId: DocumentId1;
+  date: LocalDate;
+  /**
+   * The last day, for an absence over several days. Null for one day.
+   */
+  lastDate: LocalDate | null;
+  /**
+   * Start on the first day. Null for midnight.
+   */
+  from: LocalTime | null;
+  /**
+   * End on the last day. Null for the end of the day.
+   */
+  to: LocalTime | null;
+  /**
+   * Message to the substitute. Shown in the app only, never in SMS or push.
+   */
+  substituteNote: string | null;
+  /**
+   * Unique per report. Repeated calls with the same key give the same result.
+   */
+  idempotencyKey: string;
+  /**
+   * For the school only. Never shown to substitutes or sent anywhere (rule 11).
+   */
+  comment: string | null;
+}
+/**
+ * The same receipt as reportAbsence.
+ */
+export interface CreateAbsenceResponse {
+  ok: boolean;
+  /**
+   * ends_before_start, in_the_past, too_long (more than 14 days), or note_sensitive: the note to the substitute names the person or says something about why they are away (rule 11).
+   */
+  refusal: AbsenceRefusal | null;
+  absenceId: DocumentId | null;
+  /**
+   * The shifts built from the timetable. Empty when no lessons need cover.
+   */
+  shiftIds: DocumentId[];
+  /**
+   * When the first requests to substitutes may go out: now, or the end of the quiet hours. Null without shifts.
+   */
+  firstDispatchAt: Instant | null;
+}
+/**
+ * An admin adds a substitute to the register, or changes one (step 11A). Preferences, status and the login are not set here: the substitute owns her preferences, status has setSubstituteStatus, and the login is linked at first sign in.
+ */
+export interface UpsertSubstituteRequest {
+  schoolId: DocumentId2;
+  /**
+   * Null for a new substitute.
+   */
+  substituteId: DocumentId | null;
+  /**
+   * Unique per call. Repeated calls with the same key give the same result.
+   */
+  idempotencyKey: string;
+  details: SubstituteDetails;
+}
+export interface SubstituteDetails {
+  name: string;
+  phone: PhoneNumber;
+  email: string | null;
+  /**
+   * @minItems 1
+   */
+  roles: Role[];
+  qualifications: Qualifications;
+  classBlocks: ClassBlocks;
+}
+export interface UpsertSubstituteResponse {
+  ok: boolean;
+  /**
+   * phone_taken: someone else in the register has the number, so the login could not be linked. certificate_dates: the police certificate expires before it was issued.
+   */
+  refusal: SubstituteRefusal | null;
+  substituteId: DocumentId | null;
+}
+/**
+ * An admin pauses a substitute or makes her active again (step 11A). Paused substitutes are not asked, but can still log in.
+ */
+export interface SetSubstituteStatusRequest {
+  substituteId: DocumentId;
+  status: "active" | "paused";
+}
+export interface SetSubstituteStatusResponse {
+  /**
+   * False when she already had the status.
+   */
+  changed: boolean;
+}
+/**
+ * The two numbers the register shows for each substitute at the school (step 11A). The statistics themselves stay closed to admins.
+ */
+export interface SubstituteFiguresRequest {
+  schoolId: DocumentId;
+}
+export interface SubstituteFiguresResponse {
+  figures: SubstituteFigures[];
+}
+export interface SubstituteFigures {
+  substituteId: DocumentId;
+  assignmentsLast30Days: number;
+  /**
+   * Share of offers she said yes to, 0 to 1. Null with fewer than 5 offers, shown as «Ny».
+   */
+  acceptRate: number | null;
+}
+/**
+ * An admin marks a task in the inbox as handled (step 11A). Escalations are closed by their three actions, not here.
+ */
+export interface CloseAdminTaskRequest {
+  taskId: DocumentId;
+}
+export interface CloseAdminTaskResponse {
+  /**
+   * False when it was already closed, or is an escalation.
+   */
+  closed: boolean;
+}
 export interface StaffClaims {
   tenantId: DocumentId;
   /**
@@ -737,6 +930,142 @@ export interface CallResult {
   offerId: DocumentId;
   response: ClaimShiftResponse;
   createdAt: Instant;
+}
+/**
+ * One saved version of a school's configuration, with who changed what and why (plan 9.3, step 11A). Subcollection: schoolConfigs/{schoolId}/versions, document ID is the version number. Written only by updateSchoolConfig, never changed. Matching decisions name the version they ran with (rule 8), so the config here is the one they used.
+ */
+export interface ConfigVersion {
+  tenantId: DocumentId;
+  schoolId: DocumentId;
+  version: number;
+  changedAt: Instant;
+  changedBy: DocumentId3;
+  /**
+   * Why, in the admin's words. Required for every change (plan 9.3).
+   */
+  reason: string;
+  /**
+   * What changed from the version before.
+   *
+   * @minItems 1
+   */
+  changes: ConfigChange[];
+  config: SchoolConfig;
+}
+export interface ConfigChange {
+  setting: ConfigSetting;
+  from: boolean;
+  to: boolean;
+}
+/**
+ * The whole configuration as it was saved.
+ */
+export interface SchoolConfig {
+  tenantId: DocumentId;
+  schoolId: DocumentId;
+  version: number;
+  updatedAt: Instant;
+  updatedBy: DocumentId;
+  /**
+   * Kill switch. False stops all outgoing messages for the school (plan 8.4).
+   */
+  dispatchEnabled: boolean;
+  weights: ScoreWeights;
+  filters: HardFilters;
+  waves: WaveTable;
+  quietHours: QuietHours;
+  undoWindowSeconds: number;
+  /**
+   * Seconds to wait for a push to be opened before sending SMS.
+   */
+  smsFallbackDelaySeconds: number;
+  /**
+   * Safety cap per school per day (plan 8.4).
+   */
+  maxSmsPerDay: number;
+}
+/**
+ * Each 0 to 1. Must sum to 1, which the matching engine checks (step 3).
+ */
+export interface ScoreWeights {
+  subjectMatch: number;
+  classFamiliarity: number;
+  acceptLikelihood: number;
+  reliability: number;
+  fairness: number;
+  preferenceMatch: number;
+  proximity: number;
+}
+/**
+ * Hard filters that a school may switch off (plan 7.2). Active status and police certificate always apply.
+ */
+export interface HardFilters {
+  roleMatch: boolean;
+  timeCollision: boolean;
+  classBlocks: boolean;
+  workingTimeLimits: boolean;
+  alreadyAsked: boolean;
+  /**
+   * Subjects where only formally qualified substitutes may be asked.
+   */
+  formalCompetenceSubjects: Subject[];
+  formalCompetence: FormalCompetenceRule;
+  /**
+   * A substitute with this many unanswered offers gets no new ones, except for urgent and critical shifts (plan 7.4).
+   */
+  maxOpenOffersPerSubstitute: number;
+}
+/**
+ * Who counts as formally qualified in a subject. Temporary until the school's rules are known (open-questions 2).
+ */
+export interface FormalCompetenceRule {
+  requireTeacherEducation: boolean;
+  /**
+   * Lowest competence level in the subject, 1 to 3.
+   */
+  minLevel: number;
+}
+/**
+ * Wave rules per urgency, chosen by time until the shift starts (plan 7.5).
+ */
+export interface WaveTable {
+  calm: WaveRule;
+  normal: WaveRule;
+  urgent: WaveRule;
+  critical: WaveRule;
+}
+export interface WaveRule {
+  /**
+   * This rule applies when at least this many minutes remain until start.
+   */
+  minMinutesBeforeStart: number;
+  /**
+   * Candidates per wave. Null means all qualified.
+   */
+  waveSize: number | null;
+  /**
+   * Minutes between waves. Null means a single dispatch.
+   */
+  intervalMinutes: number | null;
+  /**
+   * Minutes from first dispatch until escalation.
+   */
+  deadlineMinutes: number;
+  /**
+   * How long a new shift waits before its first wave, so absences reported at the same time are matched together (plan 5.2 step 3). 0 means at the next tick.
+   */
+  batchWindowSeconds: number;
+}
+/**
+ * No messages between start and end, local time. The window may pass midnight.
+ */
+export interface QuietHours {
+  start: LocalTime;
+  end: LocalTime;
+  /**
+   * True lets critical shifts be sent during quiet hours. False by default: quiet hours always hold.
+   */
+  allowCritical: boolean;
 }
 /**
  * Audit log of one matching run for one shift (rule 8). Collection: decisions. All shifts in the same run share runId and inputHash.
@@ -980,7 +1309,7 @@ export interface School {
 /**
  * Matching and dispatch configuration for one school (rule 9). Collection: schoolConfigs, document ID is the school ID. Each version is copied to schoolConfigs/{schoolId}/versions/{version}. The police certificate filter is deliberately not configurable (rule 10).
  */
-export interface SchoolConfig {
+export interface SchoolConfig1 {
   tenantId: DocumentId;
   schoolId: DocumentId;
   version: number;
@@ -1003,89 +1332,6 @@ export interface SchoolConfig {
    * Safety cap per school per day (plan 8.4).
    */
   maxSmsPerDay: number;
-}
-/**
- * Each 0 to 1. Must sum to 1, which the matching engine checks (step 3).
- */
-export interface ScoreWeights {
-  subjectMatch: number;
-  classFamiliarity: number;
-  acceptLikelihood: number;
-  reliability: number;
-  fairness: number;
-  preferenceMatch: number;
-  proximity: number;
-}
-/**
- * Hard filters that a school may switch off (plan 7.2). Active status and police certificate always apply.
- */
-export interface HardFilters {
-  roleMatch: boolean;
-  timeCollision: boolean;
-  classBlocks: boolean;
-  workingTimeLimits: boolean;
-  alreadyAsked: boolean;
-  /**
-   * Subjects where only formally qualified substitutes may be asked.
-   */
-  formalCompetenceSubjects: Subject[];
-  formalCompetence: FormalCompetenceRule;
-  /**
-   * A substitute with this many unanswered offers gets no new ones, except for urgent and critical shifts (plan 7.4).
-   */
-  maxOpenOffersPerSubstitute: number;
-}
-/**
- * Who counts as formally qualified in a subject. Temporary until the school's rules are known (open-questions 2).
- */
-export interface FormalCompetenceRule {
-  requireTeacherEducation: boolean;
-  /**
-   * Lowest competence level in the subject, 1 to 3.
-   */
-  minLevel: number;
-}
-/**
- * Wave rules per urgency, chosen by time until the shift starts (plan 7.5).
- */
-export interface WaveTable {
-  calm: WaveRule;
-  normal: WaveRule;
-  urgent: WaveRule;
-  critical: WaveRule;
-}
-export interface WaveRule {
-  /**
-   * This rule applies when at least this many minutes remain until start.
-   */
-  minMinutesBeforeStart: number;
-  /**
-   * Candidates per wave. Null means all qualified.
-   */
-  waveSize: number | null;
-  /**
-   * Minutes between waves. Null means a single dispatch.
-   */
-  intervalMinutes: number | null;
-  /**
-   * Minutes from first dispatch until escalation.
-   */
-  deadlineMinutes: number;
-  /**
-   * How long a new shift waits before its first wave, so absences reported at the same time are matched together (plan 5.2 step 3). 0 means at the next tick.
-   */
-  batchWindowSeconds: number;
-}
-/**
- * No messages between start and end, local time. The window may pass midnight.
- */
-export interface QuietHours {
-  start: LocalTime;
-  end: LocalTime;
-  /**
-   * True lets critical shifts be sent during quiet hours. False by default: quiet hours always hold.
-   */
-  allowCritical: boolean;
 }
 /**
  * One shift to fill (oppdrag): what one substitute is asked to cover for one absent person on one date in one role. The content is a list of lessons, and startsAt and endsAt span from the first to the last (decisions/0010). Collection: shifts.

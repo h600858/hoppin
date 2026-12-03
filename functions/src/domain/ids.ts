@@ -54,6 +54,14 @@ export function reportedAbsenceId(staffId: string, idempotencyKey: string): stri
   return `abs_${sha256(`${staffId}\n${idempotencyKey}`).slice(0, 20)}`;
 }
 
+/**
+ * A substitute added in admin web (step 11A): the same admin and key always
+ * give the same ID, so pressing Lagre twice adds her once.
+ */
+export function registeredSubstituteId(adminStaffId: string, idempotencyKey: string): string {
+  return `sub_${sha256(`${adminStaffId}\n${idempotencyKey}`).slice(0, 20)}`;
+}
+
 /** One shift per absence, local date and role (decisions/0010). */
 export function shiftId(absenceId: string, localDate: string, role: string): string {
   return `${absenceId}_${localDate}_${role}`;

@@ -1430,5 +1430,463 @@
         }
       }
     ]
+  },
+  "UpdateSchoolConfigRequest": {
+    "valid": [
+      {
+        "schoolId": "bjorkelia",
+        "expectedVersion": 3,
+        "settings": {
+          "dispatchEnabled": true,
+          "roleMatch": true,
+          "timeCollision": true,
+          "classBlocks": true,
+          "workingTimeLimits": true,
+          "alreadyAsked": false
+        },
+        "reason": "Vi spør gjerne de samme igjen i ferien."
+      }
+    ],
+    "invalid": [
+      {
+        "why": "police certificate cannot be switched",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "expectedVersion": 3,
+          "settings": {
+            "dispatchEnabled": true,
+            "roleMatch": true,
+            "timeCollision": true,
+            "classBlocks": true,
+            "workingTimeLimits": true,
+            "alreadyAsked": false,
+            "policeCertificate": false
+          },
+          "reason": "Test"
+        }
+      },
+      {
+        "why": "every switch is required",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "expectedVersion": 3,
+          "settings": {
+            "dispatchEnabled": false
+          },
+          "reason": "Pause"
+        }
+      },
+      {
+        "why": "version starts at 1",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "expectedVersion": 0,
+          "settings": {
+            "dispatchEnabled": true,
+            "roleMatch": true,
+            "timeCollision": true,
+            "classBlocks": true,
+            "workingTimeLimits": true,
+            "alreadyAsked": false
+          },
+          "reason": "Test"
+        }
+      }
+    ]
+  },
+  "UpdateSchoolConfigResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "refusal": null,
+        "version": 4
+      },
+      {
+        "ok": false,
+        "refusal": "stale_version",
+        "version": null
+      }
+    ],
+    "invalid": [
+      {
+        "why": "unknown refusal",
+        "doc": {
+          "ok": false,
+          "refusal": "not_allowed",
+          "version": null
+        }
+      }
+    ]
+  },
+  "CreateAbsenceRequest": {
+    "valid": [
+      {
+        "staffId": "staff-5a",
+        "date": "2026-11-19",
+        "lastDate": null,
+        "from": null,
+        "to": null,
+        "substituteNote": "Opplegget ligger på pulten.",
+        "idempotencyKey": "admin-key-0001",
+        "comment": "Kurs i Bergen"
+      },
+      {
+        "staffId": "staff-5a",
+        "date": "2026-11-19",
+        "lastDate": "2026-11-20",
+        "from": null,
+        "to": null,
+        "substituteNote": null,
+        "idempotencyKey": "admin-key-0001",
+        "comment": null
+      }
+    ],
+    "invalid": [
+      {
+        "why": "who is away is required",
+        "doc": {
+          "date": "2026-11-19",
+          "lastDate": null,
+          "from": null,
+          "to": null,
+          "substituteNote": "Opplegget ligger på pulten.",
+          "idempotencyKey": "admin-key-0001",
+          "comment": "Kurs i Bergen"
+        }
+      },
+      {
+        "why": "comment is required, null for none",
+        "doc": {
+          "staffId": "staff-5a",
+          "date": "2026-11-19",
+          "lastDate": null,
+          "from": null,
+          "to": null,
+          "substituteNote": "Opplegget ligger på pulten.",
+          "idempotencyKey": "admin-key-0001"
+        }
+      }
+    ]
+  },
+  "CreateAbsenceResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "refusal": null,
+        "absenceId": "abs_0123456789abcdef0123",
+        "shiftIds": [
+          "abs_0123456789abcdef0123_2026-11-19_laerer"
+        ],
+        "firstDispatchAt": "2026-11-19T05:30:00.000Z"
+      },
+      {
+        "ok": false,
+        "refusal": "note_sensitive",
+        "absenceId": null,
+        "shiftIds": [],
+        "firstDispatchAt": null
+      }
+    ],
+    "invalid": [
+      {
+        "why": "unknown refusal",
+        "doc": {
+          "ok": false,
+          "refusal": "no_staff",
+          "absenceId": null,
+          "shiftIds": [],
+          "firstDispatchAt": null
+        }
+      }
+    ]
+  },
+  "UpsertSubstituteRequest": {
+    "valid": [
+      {
+        "schoolId": "bjorkelia",
+        "substituteId": null,
+        "idempotencyKey": "admin-key-0002",
+        "details": {
+          "name": "Sofie Berg",
+          "phone": "+4700000130",
+          "email": null,
+          "roles": [
+            "assistent",
+            "sfo"
+          ],
+          "qualifications": {
+            "teacherEducation": false,
+            "certificates": [
+              "barne_og_ungdomsarbeider"
+            ],
+            "teachingSubjects": [],
+            "policeCertificate": {
+              "issuedOn": "2025-08-30",
+              "expiresOn": "2028-08-30"
+            }
+          },
+          "classBlocks": []
+        }
+      },
+      {
+        "schoolId": "bjorkelia",
+        "substituteId": "sub-kari",
+        "idempotencyKey": "admin-key-0003",
+        "details": {
+          "name": "Kari Nes",
+          "phone": "+4700000101",
+          "email": null,
+          "roles": [
+            "assistent",
+            "sfo"
+          ],
+          "qualifications": {
+            "teacherEducation": false,
+            "certificates": [
+              "barne_og_ungdomsarbeider"
+            ],
+            "teachingSubjects": [],
+            "policeCertificate": {
+              "issuedOn": "2025-08-30",
+              "expiresOn": "2028-08-30"
+            }
+          },
+          "classBlocks": []
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "why": "preferences are hers, not the admin's",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "substituteId": null,
+          "idempotencyKey": "admin-key-0002",
+          "details": {
+            "name": "Sofie Berg",
+            "phone": "+4700000130",
+            "email": null,
+            "roles": [
+              "assistent",
+              "sfo"
+            ],
+            "qualifications": {
+              "teacherEducation": false,
+              "certificates": [
+                "barne_og_ungdomsarbeider"
+              ],
+              "teachingSubjects": [],
+              "policeCertificate": {
+                "issuedOn": "2025-08-30",
+                "expiresOn": "2028-08-30"
+              }
+            },
+            "classBlocks": [],
+            "preferences": {}
+          }
+        }
+      },
+      {
+        "why": "status has its own callable",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "substituteId": null,
+          "idempotencyKey": "admin-key-0002",
+          "details": {
+            "name": "Sofie Berg",
+            "phone": "+4700000130",
+            "email": null,
+            "roles": [
+              "assistent",
+              "sfo"
+            ],
+            "qualifications": {
+              "teacherEducation": false,
+              "certificates": [
+                "barne_og_ungdomsarbeider"
+              ],
+              "teachingSubjects": [],
+              "policeCertificate": {
+                "issuedOn": "2025-08-30",
+                "expiresOn": "2028-08-30"
+              }
+            },
+            "classBlocks": [],
+            "status": "active"
+          }
+        }
+      },
+      {
+        "why": "phone must be E.164",
+        "doc": {
+          "schoolId": "bjorkelia",
+          "substituteId": null,
+          "idempotencyKey": "admin-key-0002",
+          "details": {
+            "name": "Sofie Berg",
+            "phone": "00000130",
+            "email": null,
+            "roles": [
+              "assistent",
+              "sfo"
+            ],
+            "qualifications": {
+              "teacherEducation": false,
+              "certificates": [
+                "barne_og_ungdomsarbeider"
+              ],
+              "teachingSubjects": [],
+              "policeCertificate": {
+                "issuedOn": "2025-08-30",
+                "expiresOn": "2028-08-30"
+              }
+            },
+            "classBlocks": []
+          }
+        }
+      }
+    ]
+  },
+  "UpsertSubstituteResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "refusal": null,
+        "substituteId": "sub_0123456789abcdef0123"
+      },
+      {
+        "ok": false,
+        "refusal": "phone_taken",
+        "substituteId": null
+      }
+    ],
+    "invalid": [
+      {
+        "why": "unknown refusal",
+        "doc": {
+          "ok": false,
+          "refusal": "too_young",
+          "substituteId": null
+        }
+      }
+    ]
+  },
+  "SetSubstituteStatusRequest": {
+    "valid": [
+      {
+        "substituteId": "sub-kari",
+        "status": "paused"
+      },
+      {
+        "substituteId": "sub-kari",
+        "status": "active"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "left is not set from admin web",
+        "doc": {
+          "substituteId": "sub-kari",
+          "status": "left"
+        }
+      }
+    ]
+  },
+  "SetSubstituteStatusResponse": {
+    "valid": [
+      {
+        "changed": true
+      }
+    ],
+    "invalid": [
+      {
+        "why": "changed is required",
+        "doc": {}
+      }
+    ]
+  },
+  "SubstituteFiguresRequest": {
+    "valid": [
+      {
+        "schoolId": "bjorkelia"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "school is required",
+        "doc": {}
+      }
+    ]
+  },
+  "SubstituteFiguresResponse": {
+    "valid": [
+      {
+        "figures": [
+          {
+            "substituteId": "sub-kari",
+            "assignmentsLast30Days": 7,
+            "acceptRate": 0.82
+          },
+          {
+            "substituteId": "sub-jonas",
+            "assignmentsLast30Days": 1,
+            "acceptRate": null
+          }
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "why": "no raw statistics",
+        "doc": {
+          "figures": [
+            {
+              "substituteId": "sub-kari",
+              "assignmentsLast30Days": 7,
+              "acceptRate": 0.82,
+              "offersTotal": 40
+            }
+          ]
+        }
+      },
+      {
+        "why": "a rate is at most 1",
+        "doc": {
+          "figures": [
+            {
+              "substituteId": "sub-kari",
+              "assignmentsLast30Days": 7,
+              "acceptRate": 82
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "CloseAdminTaskRequest": {
+    "valid": [
+      {
+        "taskId": "abs-001_long_absence"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "task is required",
+        "doc": {}
+      }
+    ]
+  },
+  "CloseAdminTaskResponse": {
+    "valid": [
+      {
+        "closed": false
+      }
+    ],
+    "invalid": [
+      {
+        "why": "closed is required",
+        "doc": {}
+      }
+    ]
   }
 }

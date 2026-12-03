@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.innhopp.no/configVersion.schema.json",
+  "title": "ConfigVersion",
+  "description": "One saved version of a school's configuration, with who changed what and why (plan 9.3, step 11A). Subcollection: schoolConfigs/{schoolId}/versions, document ID is the version number. Written only by updateSchoolConfig, never changed. Matching decisions name the version they ran with (rule 8), so the config here is the one they used.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "schoolId", "version", "changedAt", "changedBy", "reason", "changes", "config"],
+  "properties": {
+    "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "schoolId": { "$ref": "common.schema.json#/$defs/DocumentId" },
+    "version": { "type": "integer", "minimum": 1 },
+    "changedAt": { "$ref": "common.schema.json#/$defs/Instant" },
+    "changedBy": {
+      "description": "The staffId of the admin who made the change.",
+      "$ref": "common.schema.json#/$defs/DocumentId"
+    },
+    "reason": {
+      "description": "Why, in the admin's words. Required for every change (plan 9.3).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "changes": {
+      "description": "What changed from the version before.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "title": "ConfigChange",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["setting", "from", "to"],
+        "properties": {
+          "setting": {
+            "title": "ConfigSetting",
+            "description": "The switches an admin may turn on and off. The police certificate filter is not one of them (rule 10).",
+            "type": "string",
+            "enum": [
+              "dispatchEnabled", "roleMatch", "timeCollision", "classBlocks", "workingTimeLimits",
+              "alreadyAsked"
+            ]
+          },
+          "from": { "type": "boolean" },
+          "to": { "type": "boolean" }
+        }
+      }
+    },
+    "config": { "description": "The whole configuration as it was saved.", "$ref": "schoolConfig.schema.json" }
+  }
+}

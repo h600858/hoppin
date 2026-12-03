@@ -77,7 +77,8 @@ service cloud.firestore {
     }
 
     match /schoolConfigs/{schoolId} {
-      // Bare skolens administrator. Ingen skriver (steg 9 går via functions).
+      // Bare skolens administrator. Ingen skriver: endringer går via
+      // updateSchoolConfig (steg 11A), som også lagrer versjonen i versions.
       allow read: if isAdminAt(schoolId);
 
       match /versions/{version} {

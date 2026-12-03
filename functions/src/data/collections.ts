@@ -1,10 +1,10 @@
 import type { CollectionReference, DocumentReference, Firestore } from "firebase-admin/firestore";
 import type { SchemaName } from "../schema/validate";
 
-// Where each schema lives in Firestore (decisions/0006). Shift events are the
-// only subcollection and have their own helper below.
+// Where each schema lives in Firestore (decisions/0006). Shift events and
+// config versions are subcollections and have their own helpers below.
 
-export type CollectionSchema = Exclude<SchemaName, "shiftEvent">;
+export type CollectionSchema = Exclude<SchemaName, "shiftEvent" | "configVersion">;
 
 export const COLLECTIONS: Readonly<Record<CollectionSchema, string>> = {
   tenant: "tenants",
@@ -40,4 +40,9 @@ export function docRef(db: Firestore, name: CollectionSchema, id: string): Docum
 /** shifts/{shiftId}/events, written only by transitionShift (rule 4). */
 export function shiftEvents(db: Firestore, shiftId: string): CollectionReference {
   return db.collection(COLLECTIONS.shift).doc(shiftId).collection("events");
+}
+
+/** schoolConfigs/{schoolId}/versions, written only by updateSchoolConfig (step 11A). */
+export function configVersions(db: Firestore, schoolId: string): CollectionReference {
+  return db.collection(COLLECTIONS.schoolConfig).doc(schoolId).collection("versions");
 }

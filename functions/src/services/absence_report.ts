@@ -26,7 +26,10 @@ import { buildShiftsForAbsence } from "./build_shifts";
 //      onAbsenceCreated runs too, and finds them already there
 //   5. answer with the shifts and the first dispatch time
 //
-// Who is away always comes from the login, never from the request.
+// Who is away comes from the login, never from the request. An admin can
+// also report for a staff member at her school (createAbsence, step 11A):
+// then the callable checks the school, and reporter says who reported and
+// carries the comment for the school.
 
 export interface AbsenceReportDeps {
   db: Firestore;
@@ -36,6 +39,15 @@ export interface AbsenceReportDeps {
 export interface StaffCaller {
   tenantId: string;
   staffId: string;
+}
+
+/** Who reported: the staff member in the app, or an admin in admin web (step 11A). */
+export interface Reporter {
+  /** The staffId of the one who reported. The absence ID is made from it and the key. */
+  by: string;
+  source: Absence["source"];
+  /** For the school only. The app never sends one. */
+  comment: string | null;
 }
 
 /** The staff member is missing, inactive or in another tenant. */
@@ -64,6 +76,7 @@ export async function reportAbsence(
   deps: AbsenceReportDeps,
   caller: StaffCaller,
   request: ReportAbsenceRequest,
+  reporter: Reporter = { by: caller.staffId, source: "staff", comment: null },
 ): Promise<ReportAbsenceResponse> {
   const { db, clock } = deps;
   const now = clock.now().toISOString();
@@ -92,20 +105,19 @@ export async function reportAbsence(
     return { ok: false, refusal: "note_sensitive", absenceId: null, shiftIds: [], firstDispatchAt: null };
   }
 
-  const absenceId = reportedAbsenceId(caller.staffId, request.idempotencyKey);
+  const absenceId = reportedAbsenceId(reporter.by, request.idempotencyKey);
   const absence: Absence = {
     tenantId: caller.tenantId,
     schoolId,
     staffId: caller.staffId,
     startsAt: plan.startsAt,
     endsAt: plan.endsAt,
-    // The app never sends a comment: what is written goes to the substitute.
-    comment: null,
+    comment: cleanNote(reporter.comment),
     substituteNote: note,
-    source: "staff",
+    source: reporter.source,
     status: "active",
     reportedAt: now,
-    reportedBy: caller.staffId,
+    reportedBy: reporter.by,
   };
 
   const ref = docRef(db, "absence", absenceId);
@@ -120,7 +132,8 @@ export async function reportAbsence(
       existing.data.staffId === absence.staffId &&
       existing.data.startsAt === absence.startsAt &&
       existing.data.endsAt === absence.endsAt &&
-      existing.data.substituteNote === absence.substituteNote;
+      existing.data.substituteNote === absence.substituteNote &&
+      existing.data.comment === absence.comment;
     if (!same) {
       throw new AbsenceKeyReusedError();
     }

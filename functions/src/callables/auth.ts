@@ -49,3 +49,9 @@ export function requireAdminAt(caller: Caller, schoolId: string): StaffClaims & 
   }
   return caller;
 }
+
+/** Admin at one or more of these schools, for things that belong to several, like a substitute. */
+export function requireAdminAtAny(caller: Caller, schoolIds: readonly string[]): StaffClaims & { uid: string } {
+  const at = schoolIds.find((schoolId) => caller.role === "staff" && caller.admin && caller.schoolIds.includes(schoolId));
+  return requireAdminAt(caller, at ?? "");
+}

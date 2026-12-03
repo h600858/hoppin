@@ -3,6 +3,19 @@ import addFormats from "ajv-formats";
 import { schemas } from "../generated/schemas";
 import type {
   Absence,
+  CloseAdminTaskRequest,
+  CloseAdminTaskResponse,
+  ConfigVersion,
+  CreateAbsenceRequest,
+  CreateAbsenceResponse,
+  SetSubstituteStatusRequest,
+  SetSubstituteStatusResponse,
+  SubstituteFiguresRequest,
+  SubstituteFiguresResponse,
+  UpdateSchoolConfigRequest,
+  UpdateSchoolConfigResponse,
+  UpsertSubstituteRequest,
+  UpsertSubstituteResponse,
   MarkOfferOpenedRequest,
   MarkOfferOpenedResponse,
   UpdatePreferencesRequest,
@@ -64,6 +77,7 @@ export interface SchemaTypes {
   tenant: Tenant;
   school: School;
   schoolConfig: SchoolConfig;
+  configVersion: ConfigVersion;
   staff: Staff;
   substitute: Substitute;
   substituteStats: SubstituteStats;
@@ -121,6 +135,18 @@ export interface CallableTypes {
   MyDataRequest: MyDataRequest;
   MyDataResponse: MyDataResponse;
   MyDataShift: MyDataShift;
+  UpdateSchoolConfigRequest: UpdateSchoolConfigRequest;
+  UpdateSchoolConfigResponse: UpdateSchoolConfigResponse;
+  CreateAbsenceRequest: CreateAbsenceRequest;
+  CreateAbsenceResponse: CreateAbsenceResponse;
+  UpsertSubstituteRequest: UpsertSubstituteRequest;
+  UpsertSubstituteResponse: UpsertSubstituteResponse;
+  SetSubstituteStatusRequest: SetSubstituteStatusRequest;
+  SetSubstituteStatusResponse: SetSubstituteStatusResponse;
+  SubstituteFiguresRequest: SubstituteFiguresRequest;
+  SubstituteFiguresResponse: SubstituteFiguresResponse;
+  CloseAdminTaskRequest: CloseAdminTaskRequest;
+  CloseAdminTaskResponse: CloseAdminTaskResponse;
 }
 
 export type CallableDefinition = keyof CallableTypes;

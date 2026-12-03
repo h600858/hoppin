@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-03 (steg 10B)
+Sist oppdatert: 2026-12-03 (steg 11A)
 
 ## Gjort
 
@@ -263,11 +263,31 @@ Dart-koden er skrevet uten tilgang til Dart.
 - **10B.8 Tester:** domene, data, alle tre cubitene, skjermene og app-tester for
   innlogging, melding, kvittering, push og utlogging.
 
+**Steg 11A: Admin web, backend** er skrevet (decisions/0020). TypeScript er sjekket her
+mot minnedatabasen; regeltestene krever ekte emulator.
+
+- **11A.1 Regler:** `updateSchoolConfig` slår nødbryteren og fem filtre av og på, med
+  begrunnelse og versjonssjekk. Hver versjon lagres i `schoolConfigs/{id}/versions`.
+- **11A.2 Eirik skriver:** `planConfigChange` (hva som endres, og avslagene). Testene
+  ligger klare.
+- **11A.3 Nytt behov:** `createAbsence`, fravær meldt av admin for en ansatt, med
+  kommentar bare for skolen.
+- **11A.4 Vikarregisteret:** `upsertSubstitute`, `setSubstituteStatus` og
+  `substituteFigures` (oppdrag siste 30 dager og ja‑andel).
+- **11A.5 Innboks:** `closeAdminTask` for alt unntatt eskaleringer.
+- **11A.6 Varselet om eskalering** peker til `admin.innhopp.no`.
+- **11A.7 Rettelser fra `flutter analyze`:** doc‑kommentar i mobilappen og en ubrukt
+  import i en test.
+- **11A.8 Tester:** enhetstester, emulatortester for alle seks, regeltest for
+  versjonsloggen, skjema og fixturer.
+
 ## Neste steg
 
-1. Skriv `lessonsOn` og `coverStatusOf`, og kjør `flutter analyze` og testene i
-   `packages/domain`, `packages/data`, `packages/ui` og `apps/mobile`.
-2. **Steg 11:** admin-web: innboks, oppdrag som trenger en person, og manuell tildeling.
+1. Skriv `planConfigChange`, og kjør `npm run gen:types`, `npm run lint`, `npm test` og
+   `npm run test:emulator:ci` i `functions`.
+2. **Steg 11B:** admin web: skall, dagens oversikt, eskaleringsskjermen og manuell
+   tildeling.
+3. **Steg 11C:** vikarregisteret og reglene.
 
 ## Prøv selv i emulatoren
 
@@ -369,7 +389,8 @@ i en test. Svaret har oppdragene og når første forespørsel går ut. Bekreft o
 - Mine oppdrag leser alle tildelingene hennes, uten tidsgrense. Det må begrenses når
   historikken blir lang.
 - Bekreftelse, bølger og utsending skjer med tikket, altså opptil ett minutt etter tiden.
-- Varselet om eskalering har ingen lenke før skjermen i admin-web finnes (steg 11).
+- Varselet om eskalering nevner `admin.innhopp.no`, ikke den enkelte eskaleringen. Adressen
+  er ikke bestemt før steg 12.
 - Bekreftelsen til en vikar som er tildelt manuelt, sendes ikke i stilletiden.
 - Interne alternativer bygger bare på timeplanen. Møter, inspeksjon og planleggingstid
   vet systemet ikke om.
@@ -397,7 +418,8 @@ i en test. Svaret har oppdragene og når første forespørsel går ut. Bekreft o
   til `schoolConfigs` hvis skolene vil ha ulike grenser.
 - Ingen skoleruteplan ennå: byggeren lager oppdrag også på fridager og i ferier hvis
   timeplanen gjelder.
-- Fravær uten person (ledig stilling) gir ingen oppdrag. Admin lager dem i steg 11.
+- Fravær uten person (ledig stilling) gir ingen oppdrag, og admin kan ennå ikke legge inn
+  oppdrag for hånd (decisions/0020).
 - Tilbud lages som `queued` og sendes ikke før steg 8. For å prøve `claimShift`
   for hånd i emulatoren må tilbudet settes til `sent` i Emulator UI.
 - `confirmClaim` kalles bare fra tester til steg 7 planlegger den ved angrefristens slutt.

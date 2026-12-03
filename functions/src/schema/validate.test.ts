@@ -21,6 +21,7 @@ const models: SchemaName[] = [
   "tenant",
   "school",
   "schoolConfig",
+  "configVersion",
   "staff",
   "substitute",
   "substituteStats",

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { assignmentId, callResultId, dayOffId, decisionId, offerId, reportedAbsenceId, runId, sha256 } from "./ids";
+import {
+  assignmentId,
+  callResultId,
+  dayOffId,
+  decisionId,
+  offerId,
+  registeredSubstituteId,
+  reportedAbsenceId,
+  runId,
+  sha256,
+} from "./ids";
 
 describe("ids", () => {
   it("are built from the parts, so the same thing always gets the same ID", () => {
@@ -28,5 +38,14 @@ describe("reportedAbsenceId", () => {
     expect(id).toBe(reportedAbsenceId("staff-5a", "eva-key-0001"));
     expect(id).toMatch(/^abs_[0-9a-f]{20}$/);
     expect(reportedAbsenceId("staff-6a", "eva-key-0001")).not.toBe(id);
+  });
+});
+
+describe("registeredSubstituteId", () => {
+  it("is the same for the same admin and key, and short", () => {
+    const id = registeredSubstituteId("staff-rektor", "rektor-key-0002");
+    expect(id).toBe(registeredSubstituteId("staff-rektor", "rektor-key-0002"));
+    expect(id).toMatch(/^sub_[0-9a-f]{20}$/);
+    expect(registeredSubstituteId("staff-inspektor", "rektor-key-0002")).not.toBe(id);
   });
 });

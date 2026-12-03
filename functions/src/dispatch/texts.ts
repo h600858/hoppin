@@ -1,6 +1,7 @@
 import type { Instant, Lesson, Role, Subject } from "../generated/types";
 import { isoWeekday, localDateOf } from "../domain/local_day";
 import { localMinutesOf } from "../domain/quiet_hours";
+import { ADMIN_WEB_HOST } from "../config";
 import { toGsm7 } from "./gsm7";
 
 // The building blocks of every outgoing message, from fixed templates (rule 2,
@@ -164,17 +165,18 @@ export interface EscalationCounts {
   suggestions: number;
 }
 
+/** Ends with where to go: admin web, with the package at the top (step 11A). */
 function waitingLine(counts: EscalationCounts): string {
   const asked = `${counts.asked} spurt, ingen ja.`;
   return counts.suggestions > 0
-    ? `${asked} ${counts.suggestions} forslag venter i Innhopp.`
-    : `${asked} Ingen flere kandidater. Se Innhopp.`;
+    ? `${asked} ${counts.suggestions} forslag på ${ADMIN_WEB_HOST}`
+    : `${asked} Ingen flere kandidater. Se ${ADMIN_WEB_HOST}`;
 }
 
 /**
  * The push to the admins when the deadline has passed (plan 7.7):
  * "Ingen vikar ennå: 5A tor 19.11" and "08:30–14:00. 3 spurt, ingen ja.
- * 5 forslag venter i Innhopp." Never who is away (rule 11).
+ * 5 forslag på admin.innhopp.no" Never who is away (rule 11).
  */
 export function escalationPush(facts: OfferTextFacts, counts: EscalationCounts): PushText {
   const { timeZone } = facts;
@@ -184,7 +186,7 @@ export function escalationPush(facts: OfferTextFacts, counts: EscalationCounts):
   };
 }
 
-/** The same as SMS, in GSM-7. No link until the admin screen exists (step 11). */
+/** The same as SMS, in GSM-7. */
 export function escalationSms(facts: OfferTextFacts, counts: EscalationCounts): string {
   const { timeZone } = facts;
   return toGsm7(

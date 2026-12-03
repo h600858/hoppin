@@ -9,6 +9,7 @@ byggeklosser (ID, tid, trinn, fag, statuser, og `AuthClaims` for roller) og
 | `tenant.schema.json` | Tenant | tenants |
 | `school.schema.json` | School | schools |
 | `schoolConfig.schema.json` | SchoolConfig | schoolConfigs |
+| `configVersion.schema.json` | ConfigVersion | schoolConfigs/{id}/versions (bare functions, steg 11A) |
 | `staff.schema.json` | Staff | staff |
 | `substitute.schema.json` | Substitute | substitutes |
 | `substituteStats.schema.json` | SubstituteStats | substituteStats |

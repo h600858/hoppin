@@ -4,6 +4,14 @@ import { getMessaging } from "firebase-admin/messaging";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { handleReportAbsence } from "./callables/absence_report";
+import {
+  handleCloseAdminTask,
+  handleCreateAbsence,
+  handleSetSubstituteStatus,
+  handleSubstituteFigures,
+  handleUpdateSchoolConfig,
+  handleUpsertSubstitute,
+} from "./callables/admin";
 import { handleAnswerPage } from "./callables/answer_page";
 import { handleClaimShift, handleDeclineOffer, handleUndoClaim } from "./callables/answers";
 import { handleDeliveryReport } from "./callables/delivery_report";
@@ -133,6 +141,31 @@ export const sendNewWave = onCall<unknown>(async (request) =>
 
 export const resolveEscalation = onCall<unknown>(async (request) =>
   handleResolveEscalation(request.data, request.auth, await dispatchDeps()),
+);
+
+// The rest of admin web (step 11A): rules, absences, the register and the inbox.
+export const updateSchoolConfig = onCall<unknown>(async (request) =>
+  handleUpdateSchoolConfig(request.data, request.auth, await deps()),
+);
+
+export const createAbsence = onCall<unknown>(async (request) =>
+  handleCreateAbsence(request.data, request.auth, await deps()),
+);
+
+export const upsertSubstitute = onCall<unknown>(async (request) =>
+  handleUpsertSubstitute(request.data, request.auth, await deps()),
+);
+
+export const setSubstituteStatus = onCall<unknown>(async (request) =>
+  handleSetSubstituteStatus(request.data, request.auth, await deps()),
+);
+
+export const substituteFigures = onCall<unknown>(async (request) =>
+  handleSubstituteFigures(request.data, request.auth, await deps()),
+);
+
+export const closeAdminTask = onCall<unknown>(async (request) =>
+  handleCloseAdminTask(request.data, request.auth, await deps()),
 );
 
 // Delivery reports from the SMS provider (plan 8.4). SMS_WEBHOOK_KEY is the shared secret.

@@ -110,15 +110,15 @@ describe("escalationPush and escalationSms", () => {
   it("say what is missing and what waits, never who is away", () => {
     expect(escalationPush(facts, { asked: 3, suggestions: 5 })).toEqual({
       title: "Ingen vikar ennå: 5A tor 19.11",
-      body: "08:30–14:00. 3 spurt, ingen ja. 5 forslag venter i Innhopp.",
+      body: "08:30–14:00. 3 spurt, ingen ja. 5 forslag på admin.innhopp.no",
     });
     expect(escalationSms(facts, { asked: 3, suggestions: 5 })).toBe(
-      "Innhopp: ingen vikar ennå for 5A tor 19.11 kl 08:30-14:00. 3 spurt, ingen ja. 5 forslag venter i Innhopp.",
+      "Innhopp: ingen vikar ennå for 5A tor 19.11 kl 08:30-14:00. 3 spurt, ingen ja. 5 forslag på admin.innhopp.no",
     );
   });
 
   it("say so when there are no more candidates", () => {
-    expect(escalationSms(facts, { asked: 6, suggestions: 0 })).toMatch(/6 spurt, ingen ja\. Ingen flere kandidater\. Se Innhopp\.$/);
+    expect(escalationSms(facts, { asked: 6, suggestions: 0 })).toMatch(/6 spurt, ingen ja\. Ingen flere kandidater\. Se admin\.innhopp\.no$/);
   });
 
   it("name the role when the lessons have no class", () => {

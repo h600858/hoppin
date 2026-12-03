@@ -104,6 +104,7 @@ const DATA: Record<string, unknown> = {
   "schools/bjorkelia": bjorkelia("schools", "bjorkelia"),
   "schools/nordli": { ...bjorkelia("schools", "bjorkelia"), name: "Nordli skole" },
   "schoolConfigs/bjorkelia": bjorkelia("schoolConfigs", "bjorkelia"),
+  "schoolConfigs/bjorkelia/versions/2": example("configVersion", { schoolId: "bjorkelia" }),
   "staff/staff-5a": bjorkelia("staff", "staff-5a"),
   "staff/staff-rektor": bjorkelia("staff", "staff-rektor"),
   "substitutes/sub-kari": substitute({ name: "Kari Nes" }),
@@ -205,8 +206,15 @@ describe("schoolConfigs", () => {
     await assertFails(read(as(NORDLI_ADMIN), "schoolConfigs/bjorkelia"));
   });
 
-  it("are never written by clients, not even the admin (changes go through functions, step 9)", async () => {
+  it("are never written by clients, not even the admin (changes go through updateSchoolConfig, step 11A)", async () => {
     await assertFails(updateDoc(doc(as(REKTOR), "schoolConfigs/bjorkelia"), { dispatchEnabled: false }));
+  });
+
+  it("the version log is readable for the school's admin only, and never written by clients", async () => {
+    await assertSucceeds(read(as(REKTOR), "schoolConfigs/bjorkelia/versions/2"));
+    await assertFails(read(as(ANNE), "schoolConfigs/bjorkelia/versions/2"));
+    await assertFails(read(as(NORDLI_ADMIN), "schoolConfigs/bjorkelia/versions/2"));
+    await assertFails(setDoc(doc(as(REKTOR), "schoolConfigs/bjorkelia/versions/3"), { reason: "x" }));
   });
 });
 

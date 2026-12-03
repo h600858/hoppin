@@ -83,7 +83,7 @@ class _MobileAppState extends State<MobileApp> {
   late final AuthCubit _auth = AuthCubit(widget.authService)..start();
   final _rootKey = GlobalKey<NavigatorState>();
 
-  /// Who is logged in: "substitute:<id>" or "staff:<id>", so a new login
+  /// Who is logged in: `substitute:<id>` or `staff:<id>`, so a new login
   /// starts over and the same one does nothing.
   String? _sessionKey;
 

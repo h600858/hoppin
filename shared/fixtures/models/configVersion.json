@@ -1,0 +1,341 @@
+{
+  "valid": [
+    {
+      "tenantId": "bergen",
+      "schoolId": "bjorkelia",
+      "version": 2,
+      "changedAt": "2026-12-03T20:00:00.000Z",
+      "changedBy": "staff-rektor",
+      "reason": "Få vikarer i ferien, vi spør de samme igjen.",
+      "changes": [
+        {
+          "setting": "alreadyAsked",
+          "from": true,
+          "to": false
+        }
+      ],
+      "config": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "version": 2,
+        "updatedAt": "2026-12-03T20:00:00.000Z",
+        "updatedBy": "staff-rektor",
+        "dispatchEnabled": true,
+        "weights": {
+          "subjectMatch": 0.25,
+          "classFamiliarity": 0.2,
+          "acceptLikelihood": 0.15,
+          "reliability": 0.15,
+          "fairness": 0.15,
+          "preferenceMatch": 0.07,
+          "proximity": 0.03
+        },
+        "filters": {
+          "roleMatch": true,
+          "timeCollision": true,
+          "classBlocks": true,
+          "workingTimeLimits": true,
+          "alreadyAsked": false,
+          "formalCompetenceSubjects": [],
+          "formalCompetence": {
+            "requireTeacherEducation": true,
+            "minLevel": 3
+          },
+          "maxOpenOffersPerSubstitute": 1
+        },
+        "waves": {
+          "calm": {
+            "minMinutesBeforeStart": 960,
+            "waveSize": 3,
+            "intervalMinutes": 20,
+            "deadlineMinutes": 60,
+            "batchWindowSeconds": 90
+          },
+          "normal": {
+            "minMinutesBeforeStart": 120,
+            "waveSize": 3,
+            "intervalMinutes": 10,
+            "deadlineMinutes": 30,
+            "batchWindowSeconds": 90
+          },
+          "urgent": {
+            "minMinutesBeforeStart": 45,
+            "waveSize": 6,
+            "intervalMinutes": 5,
+            "deadlineMinutes": 15,
+            "batchWindowSeconds": 30
+          },
+          "critical": {
+            "minMinutesBeforeStart": 0,
+            "waveSize": null,
+            "intervalMinutes": null,
+            "deadlineMinutes": 10,
+            "batchWindowSeconds": 0
+          }
+        },
+        "quietHours": {
+          "start": "21:00",
+          "end": "06:30",
+          "allowCritical": false
+        },
+        "undoWindowSeconds": 60,
+        "smsFallbackDelaySeconds": 120,
+        "maxSmsPerDay": 200
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "why": "a change needs a reason",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "version": 2,
+        "changedAt": "2026-12-03T20:00:00.000Z",
+        "changedBy": "staff-rektor",
+        "reason": "",
+        "changes": [
+          {
+            "setting": "alreadyAsked",
+            "from": true,
+            "to": false
+          }
+        ],
+        "config": {
+          "tenantId": "bergen",
+          "schoolId": "bjorkelia",
+          "version": 2,
+          "updatedAt": "2026-12-03T20:00:00.000Z",
+          "updatedBy": "staff-rektor",
+          "dispatchEnabled": true,
+          "weights": {
+            "subjectMatch": 0.25,
+            "classFamiliarity": 0.2,
+            "acceptLikelihood": 0.15,
+            "reliability": 0.15,
+            "fairness": 0.15,
+            "preferenceMatch": 0.07,
+            "proximity": 0.03
+          },
+          "filters": {
+            "roleMatch": true,
+            "timeCollision": true,
+            "classBlocks": true,
+            "workingTimeLimits": true,
+            "alreadyAsked": false,
+            "formalCompetenceSubjects": [],
+            "formalCompetence": {
+              "requireTeacherEducation": true,
+              "minLevel": 3
+            },
+            "maxOpenOffersPerSubstitute": 1
+          },
+          "waves": {
+            "calm": {
+              "minMinutesBeforeStart": 960,
+              "waveSize": 3,
+              "intervalMinutes": 20,
+              "deadlineMinutes": 60,
+              "batchWindowSeconds": 90
+            },
+            "normal": {
+              "minMinutesBeforeStart": 120,
+              "waveSize": 3,
+              "intervalMinutes": 10,
+              "deadlineMinutes": 30,
+              "batchWindowSeconds": 90
+            },
+            "urgent": {
+              "minMinutesBeforeStart": 45,
+              "waveSize": 6,
+              "intervalMinutes": 5,
+              "deadlineMinutes": 15,
+              "batchWindowSeconds": 30
+            },
+            "critical": {
+              "minMinutesBeforeStart": 0,
+              "waveSize": null,
+              "intervalMinutes": null,
+              "deadlineMinutes": 10,
+              "batchWindowSeconds": 0
+            }
+          },
+          "quietHours": {
+            "start": "21:00",
+            "end": "06:30",
+            "allowCritical": false
+          },
+          "undoWindowSeconds": 60,
+          "smsFallbackDelaySeconds": 120,
+          "maxSmsPerDay": 200
+        }
+      }
+    },
+    {
+      "why": "a version without changes is no version",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "version": 2,
+        "changedAt": "2026-12-03T20:00:00.000Z",
+        "changedBy": "staff-rektor",
+        "reason": "Få vikarer i ferien, vi spør de samme igjen.",
+        "changes": [],
+        "config": {
+          "tenantId": "bergen",
+          "schoolId": "bjorkelia",
+          "version": 2,
+          "updatedAt": "2026-12-03T20:00:00.000Z",
+          "updatedBy": "staff-rektor",
+          "dispatchEnabled": true,
+          "weights": {
+            "subjectMatch": 0.25,
+            "classFamiliarity": 0.2,
+            "acceptLikelihood": 0.15,
+            "reliability": 0.15,
+            "fairness": 0.15,
+            "preferenceMatch": 0.07,
+            "proximity": 0.03
+          },
+          "filters": {
+            "roleMatch": true,
+            "timeCollision": true,
+            "classBlocks": true,
+            "workingTimeLimits": true,
+            "alreadyAsked": false,
+            "formalCompetenceSubjects": [],
+            "formalCompetence": {
+              "requireTeacherEducation": true,
+              "minLevel": 3
+            },
+            "maxOpenOffersPerSubstitute": 1
+          },
+          "waves": {
+            "calm": {
+              "minMinutesBeforeStart": 960,
+              "waveSize": 3,
+              "intervalMinutes": 20,
+              "deadlineMinutes": 60,
+              "batchWindowSeconds": 90
+            },
+            "normal": {
+              "minMinutesBeforeStart": 120,
+              "waveSize": 3,
+              "intervalMinutes": 10,
+              "deadlineMinutes": 30,
+              "batchWindowSeconds": 90
+            },
+            "urgent": {
+              "minMinutesBeforeStart": 45,
+              "waveSize": 6,
+              "intervalMinutes": 5,
+              "deadlineMinutes": 15,
+              "batchWindowSeconds": 30
+            },
+            "critical": {
+              "minMinutesBeforeStart": 0,
+              "waveSize": null,
+              "intervalMinutes": null,
+              "deadlineMinutes": 10,
+              "batchWindowSeconds": 0
+            }
+          },
+          "quietHours": {
+            "start": "21:00",
+            "end": "06:30",
+            "allowCritical": false
+          },
+          "undoWindowSeconds": 60,
+          "smsFallbackDelaySeconds": 120,
+          "maxSmsPerDay": 200
+        }
+      }
+    },
+    {
+      "why": "the police certificate is not a setting",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "version": 2,
+        "changedAt": "2026-12-03T20:00:00.000Z",
+        "changedBy": "staff-rektor",
+        "reason": "Få vikarer i ferien, vi spør de samme igjen.",
+        "changes": [
+          {
+            "setting": "policeCertificate",
+            "from": true,
+            "to": false
+          }
+        ],
+        "config": {
+          "tenantId": "bergen",
+          "schoolId": "bjorkelia",
+          "version": 2,
+          "updatedAt": "2026-12-03T20:00:00.000Z",
+          "updatedBy": "staff-rektor",
+          "dispatchEnabled": true,
+          "weights": {
+            "subjectMatch": 0.25,
+            "classFamiliarity": 0.2,
+            "acceptLikelihood": 0.15,
+            "reliability": 0.15,
+            "fairness": 0.15,
+            "preferenceMatch": 0.07,
+            "proximity": 0.03
+          },
+          "filters": {
+            "roleMatch": true,
+            "timeCollision": true,
+            "classBlocks": true,
+            "workingTimeLimits": true,
+            "alreadyAsked": false,
+            "formalCompetenceSubjects": [],
+            "formalCompetence": {
+              "requireTeacherEducation": true,
+              "minLevel": 3
+            },
+            "maxOpenOffersPerSubstitute": 1
+          },
+          "waves": {
+            "calm": {
+              "minMinutesBeforeStart": 960,
+              "waveSize": 3,
+              "intervalMinutes": 20,
+              "deadlineMinutes": 60,
+              "batchWindowSeconds": 90
+            },
+            "normal": {
+              "minMinutesBeforeStart": 120,
+              "waveSize": 3,
+              "intervalMinutes": 10,
+              "deadlineMinutes": 30,
+              "batchWindowSeconds": 90
+            },
+            "urgent": {
+              "minMinutesBeforeStart": 45,
+              "waveSize": 6,
+              "intervalMinutes": 5,
+              "deadlineMinutes": 15,
+              "batchWindowSeconds": 30
+            },
+            "critical": {
+              "minMinutesBeforeStart": 0,
+              "waveSize": null,
+              "intervalMinutes": null,
+              "deadlineMinutes": 10,
+              "batchWindowSeconds": 0
+            }
+          },
+          "quietHours": {
+            "start": "21:00",
+            "end": "06:30",
+            "allowCritical": false
+          },
+          "undoWindowSeconds": 60,
+          "smsFallbackDelaySeconds": 120,
+          "maxSmsPerDay": 200
+        }
+      }
+    }
+  ]
+}
