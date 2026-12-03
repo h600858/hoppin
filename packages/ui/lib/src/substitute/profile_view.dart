@@ -167,7 +167,7 @@ class _TeachCard extends StatelessWidget {
       for (final subject in profile.qualifications.teachingSubjects)
         teachingText(subject),
       for (final role in profile.roles)
-        if (role != Role.laerer) roleText(role),
+        if (role != Role.laerer) jobRoleText(role),
     ];
     return InfoCard(
       label: SubstituteTexts.canTeach,

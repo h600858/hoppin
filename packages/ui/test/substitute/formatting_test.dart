@@ -111,7 +111,7 @@ void main() {
         ),
         'Matematikk 1 til 7',
       );
-      expect(roleText(Role.sfo), 'SFO');
+      expect(jobRoleText(Role.sfo), 'SFO');
     });
 
     test('periods, with the end exclusive', () {

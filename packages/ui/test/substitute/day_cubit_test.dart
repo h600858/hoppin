@@ -110,16 +110,6 @@ void main() {
       await cubit.close();
     },
   );
-}
-
-class _FailingData extends FakeSubstituteData {
-  bool fail = true;
-
-  @override
-  Stream<List<Doc<Offer>>> watchOffers(String substituteId) =>
-      fail
-          ? Stream.error(Exception('offline'))
-          : super.watchOffers(substituteId);
 
   test('builds Mine oppdrag from the same streams', () async {
     data.offers = [testOffer('s1', status: OfferStatus.accepted)];
@@ -142,6 +132,16 @@ class _FailingData extends FakeSubstituteData {
     expect(cubit.state.myShifts.thisWeek, 1);
     await cubit.close();
   });
+}
+
+class _FailingData extends FakeSubstituteData {
+  bool fail = true;
+
+  @override
+  Stream<List<Doc<Offer>>> watchOffers(String substituteId) =>
+      fail
+          ? Stream.error(Exception('offline'))
+          : super.watchOffers(substituteId);
 }
 
 /// Lets the streams deliver.

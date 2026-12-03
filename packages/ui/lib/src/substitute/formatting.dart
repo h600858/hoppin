@@ -222,7 +222,7 @@ String teachingText(TeachingSubject subject) =>
     '${subjectText(subject.subject)} ${gradesText(subject.grades)}';
 
 /// "Undervisning", "Assistent", "SFO".
-String roleText(Role role) => _roles[role]!;
+String jobRoleText(Role role) => _roles[role]!;
 
 /// The phone's midnight at the start of [date].
 DateTime startOfLocalDay(LocalDate date) =>

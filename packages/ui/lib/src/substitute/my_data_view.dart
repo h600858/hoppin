@@ -61,7 +61,7 @@ String myShiftTitle(MyShift shift) {
     shift.classNames.join(', '),
     subjectPart,
   ].where((p) => p.isNotEmpty);
-  return parts.isEmpty ? roleText(shift.role) : parts.join(' · ');
+  return parts.isEmpty ? jobRoleText(shift.role) : parts.join(' · ');
 }
 
 /// "Tor 19. nov 08:30 til 14:00 · Bjørkelia skole".
@@ -100,7 +100,7 @@ class _Everything extends StatelessWidget {
               FactRow(label: 'E-post', value: email),
             FactRow(
               label: 'Roller',
-              value: [for (final r in profile.roles) roleText(r)].join(', '),
+              value: [for (final r in profile.roles) jobRoleText(r)].join(', '),
             ),
             FactRow(
               label: 'Lærerutdanning',
