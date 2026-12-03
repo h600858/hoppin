@@ -38,6 +38,7 @@
         }
       ],
       "requiresFormalCompetence": false,
+      "substituteNote": "Prøve i matte. Opplegget ligger på pulten.",
       "status": "offering",
       "deadlineAt": "2026-11-19T06:45:00.000Z",
       "assignedSubstituteId": null,
@@ -64,6 +65,7 @@
         }
       ],
       "requiresFormalCompetence": false,
+      "substituteNote": null,
       "status": "confirmed",
       "deadlineAt": null,
       "assignedSubstituteId": "sub-kari",
@@ -112,6 +114,7 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "sent",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -159,6 +162,7 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "pending",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -206,6 +210,7 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "pending",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -226,6 +231,7 @@
         "role": "laerer",
         "lessons": [],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "pending",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -255,6 +261,7 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "pending",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -285,6 +292,7 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "pending",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -332,6 +340,7 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "status": "pending",
         "deadlineAt": null,
         "assignedSubstituteId": null,
@@ -380,7 +389,56 @@
           }
         ],
         "requiresFormalCompetence": false,
+        "substituteNote": null,
         "deadlineAt": null,
+        "assignedSubstituteId": null,
+        "assignedAt": null,
+        "createdAt": "2026-11-18T19:12:00.000Z"
+      }
+    },
+    {
+      "why": "the note to the substitute cannot be empty",
+      "doc": {
+        "tenantId": "bergen",
+        "schoolId": "bjorkelia",
+        "absenceId": "abs-001",
+        "date": "2026-11-19",
+        "startsAt": "2026-11-19T07:30:00.000Z",
+        "endsAt": "2026-11-19T13:00:00.000Z",
+        "role": "laerer",
+        "lessons": [
+          {
+            "startsAt": "2026-11-19T07:30:00.000Z",
+            "endsAt": "2026-11-19T08:15:00.000Z",
+            "className": "5B",
+            "subject": "norsk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-201"
+          },
+          {
+            "startsAt": "2026-11-19T08:15:00.000Z",
+            "endsAt": "2026-11-19T09:00:00.000Z",
+            "className": "5B",
+            "subject": "matematikk",
+            "grade": 5,
+            "room": "Rom 106",
+            "timetableEntryId": "tt-202"
+          },
+          {
+            "startsAt": "2026-11-19T12:15:00.000Z",
+            "endsAt": "2026-11-19T13:00:00.000Z",
+            "className": "6A",
+            "subject": "naturfag",
+            "grade": 6,
+            "room": null,
+            "timetableEntryId": "tt-207"
+          }
+        ],
+        "requiresFormalCompetence": false,
+        "substituteNote": "",
+        "status": "offering",
+        "deadlineAt": "2026-11-19T06:45:00.000Z",
         "assignedSubstituteId": null,
         "assignedAt": null,
         "createdAt": "2026-11-18T19:12:00.000Z"

@@ -5,7 +5,7 @@ export const schemas = [
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://schema.innhopp.no/absence.schema.json",
     "title": "Absence",
-    "description": "A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11).",
+    "description": "A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11). The substitute note is shown to the substitute in the app, never in SMS or push.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -15,6 +15,7 @@ export const schemas = [
       "startsAt",
       "endsAt",
       "comment",
+      "substituteNote",
       "source",
       "status",
       "reportedAt",
@@ -50,6 +51,19 @@ export const schemas = [
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "substituteNote": {
+        "description": "Message to the substitute, such as where the plan for the day is (step 10). Copied to the shifts and shown in the app only: never in SMS or push, and the rule 11 guard stops it there.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
           },
           {
             "type": "null"
@@ -549,6 +563,140 @@ export const schemas = [
         "properties": {
           "ok": {
             "const": true
+          }
+        }
+      },
+      "ReportAbsenceRequest": {
+        "title": "ReportAbsenceRequest",
+        "description": "A staff member reports their own absence in the app (step 10). Local dates and times in the school's time zone. Whole days when from and to are null; from is the start on the first day and to the end on the last day.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "lastDate",
+          "from",
+          "to",
+          "substituteNote",
+          "idempotencyKey"
+        ],
+        "properties": {
+          "date": {
+            "$ref": "common.schema.json#/$defs/LocalDate"
+          },
+          "lastDate": {
+            "description": "The last day, for an absence over several days. Null for one day.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/LocalDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from": {
+            "description": "Start on the first day. Null for midnight.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/LocalTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "description": "End on the last day. Null for the end of the day.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/LocalTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "substituteNote": {
+            "description": "Message to the substitute. Shown in the app only, never in SMS or push.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "idempotencyKey": {
+            "description": "Unique per report. Repeated calls with the same key give the same result.",
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        }
+      },
+      "ReportAbsenceResponse": {
+        "title": "ReportAbsenceResponse",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "refusal",
+          "absenceId",
+          "shiftIds",
+          "firstDispatchAt"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "description": "ends_before_start, in_the_past, too_long (more than 14 days), or note_sensitive: the note to the substitute names the person or says something about why they are away (rule 11).",
+            "anyOf": [
+              {
+                "title": "AbsenceRefusal",
+                "type": "string",
+                "enum": [
+                  "ends_before_start",
+                  "in_the_past",
+                  "too_long",
+                  "note_sensitive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "absenceId": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/DocumentId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shiftIds": {
+            "description": "The shifts built from the timetable. Empty when no lessons need cover.",
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/DocumentId"
+            }
+          },
+          "firstDispatchAt": {
+            "description": "When the first requests to substitutes may go out: now, or the end of the quiet hours. Null without shifts.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Instant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -1207,7 +1355,8 @@ export const schemas = [
                     "offer",
                     "offer_closed",
                     "escalation",
-                    "assigned"
+                    "assigned",
+                    "covered"
                   ]
                 },
                 "channel": {
@@ -2036,13 +2185,14 @@ export const schemas = [
         "$ref": "common.schema.json#/$defs/DocumentId"
       },
       "kind": {
-        "description": "offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift.",
+        "description": "offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift. covered: tells the person who is away that every lesson of the absence has a substitute, push only (step 10).",
         "type": "string",
         "enum": [
           "offer",
           "offer_closed",
           "escalation",
-          "assigned"
+          "assigned",
+          "covered"
         ]
       },
       "channel": {
@@ -2717,6 +2867,7 @@ export const schemas = [
       "role",
       "lessons",
       "requiresFormalCompetence",
+      "substituteNote",
       "status",
       "deadlineAt",
       "assignedSubstituteId",
@@ -2757,6 +2908,19 @@ export const schemas = [
       "requiresFormalCompetence": {
         "description": "Set by an admin (or later the AI layer) when the whole shift needs formal competence. Lessons in a subject on the school's list need it regardless.",
         "type": "boolean"
+      },
+      "substituteNote": {
+        "description": "The note to the substitute from the absence, copied when the shift is built (step 10). Shown in the app to substitutes who may read the shift. Never in SMS or push (rule 11 guard).",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "status": {
         "$ref": "common.schema.json#/$defs/ShiftStatus"

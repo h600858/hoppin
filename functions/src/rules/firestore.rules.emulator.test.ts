@@ -31,8 +31,9 @@ import { shift, substitute } from "../testing/matching_builders";
 // Principles (CLAUDE.md rule 4, decisions/0009):
 //   - Clients never write status, offers, decisions, assignments or events.
 //     Functions do, with the admin SDK, which ignores these rules.
-//   - Clients write only: staff their own absences. Substitutes change their
-//     preferences and availability through callables (step 9,
+//   - Clients write nothing of their own any more. Staff report absences
+//     with reportAbsence (step 10A, decisions/0018), and substitutes change
+//     their preferences and availability through callables (step 9,
 //     decisions/0015), so the schemas check every field.
 //   - Reading: everyone sees their own things. Admins see their school.
 //     A substitute sees a shift only when they have a sent offer on it or
@@ -279,6 +280,7 @@ describe("absences", () => {
       startsAt: "2026-11-20T07:00:00.000Z",
       endsAt: "2026-11-20T14:00:00.000Z",
       comment: null,
+      substituteNote: null,
       source: "staff",
       status: "active",
       reportedAt: "2026-11-19T19:00:00.000Z",
@@ -287,30 +289,22 @@ describe("absences", () => {
     });
   const report = (claims: Claims, overrides: Data = {}) => setDoc(doc(as(claims), "absences/new"), newAbsence(overrides));
 
-  it("staff can report their own absence, with or without a comment", async () => {
-    await assertSucceeds(report(ANNE));
-    await assertSucceeds(setDoc(doc(as(ANNE), "absences/new2"), newAbsence({ comment: "Lege kl. 10" })));
-  });
-
-  it("staff cannot report for someone else, at another school, or with made up fields", async () => {
-    await assertFails(report(ANNE, { staffId: "staff-6a", reportedBy: "staff-6a" }));
-    await assertFails(report(ANNE, { reportedBy: "staff-rektor" }));
-    await assertFails(report(ANNE, { schoolId: "nordli" }));
-    await assertFails(report(ANNE, { tenantId: "sorby" }));
-    await assertFails(report(ANNE, { status: "withdrawn" }));
-    await assertFails(report(ANNE, { source: "admin" }));
-    await assertFails(report(ANNE, { reason: "syk" }));
-    await assertFails(report(ANNE, { endsAt: "2026-11-20T06:00:00.000Z" }));
-    await assertFails(report(ANNE, { comment: "x".repeat(501) }));
-  });
-
-  it("substitutes cannot report absences", async () => {
+  it("are never created by clients, not even their own (reportAbsence is a callable)", async () => {
+    await assertFails(report(ANNE));
+    await assertFails(report(ANNE, { comment: "Lege kl. 10" }));
     await assertFails(report(KARI));
   });
 
   it("are never changed or deleted by clients (withdrawAbsence is a callable)", async () => {
     await assertFails(updateDoc(doc(as(ANNE), "absences/abs-1"), { status: "withdrawn" }));
     await assertFails(deleteDoc(doc(as(ANNE), "absences/abs-1")));
+  });
+
+  it("the one who is away can list their own absences, and the shifts of one", async () => {
+    await assertSucceeds(getDocs(query(collection(as(ANNE), "absences"), where("staffId", "==", "staff-5a"))));
+    await assertSucceeds(getDocs(query(collection(as(ANNE), "shifts"), where("absenceId", "==", "abs-1"))));
+    await assertFails(getDocs(query(collection(as(ANNE), "absences"), where("staffId", "==", "staff-6a"))));
+    await assertFails(getDocs(query(collection(as(ANNE), "shifts"), where("absenceId", "==", "abs-2"))));
   });
 
   it("are readable for the one who is away and for the admin", async () => {

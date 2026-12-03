@@ -146,6 +146,125 @@
       }
     ]
   },
+  "ReportAbsenceRequest": {
+    "valid": [
+      {
+        "date": "2026-11-19",
+        "lastDate": null,
+        "from": null,
+        "to": null,
+        "substituteNote": "Prøve i matte. Opplegget ligger på pulten.",
+        "idempotencyKey": "R4nd0mK3y-1"
+      },
+      {
+        "date": "2026-11-19",
+        "lastDate": "2026-11-20",
+        "from": "10:00",
+        "to": "12:00",
+        "substituteNote": null,
+        "idempotencyKey": "R4nd0mK3y-2"
+      }
+    ],
+    "invalid": [
+      {
+        "why": "no reason is ever stored (rule 11)",
+        "doc": {
+          "date": "2026-11-19",
+          "lastDate": null,
+          "from": null,
+          "to": null,
+          "substituteNote": null,
+          "idempotencyKey": "R4nd0mK3y-1",
+          "reason": "syk"
+        }
+      },
+      {
+        "why": "times are HH:mm",
+        "doc": {
+          "date": "2026-11-19",
+          "lastDate": null,
+          "from": "10",
+          "to": null,
+          "substituteNote": null,
+          "idempotencyKey": "R4nd0mK3y-1"
+        }
+      },
+      {
+        "why": "the note is at most 300 characters",
+        "doc": {
+          "date": "2026-11-19",
+          "lastDate": null,
+          "from": null,
+          "to": null,
+          "substituteNote": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "idempotencyKey": "R4nd0mK3y-1"
+        }
+      },
+      {
+        "why": "the idempotency key is required",
+        "doc": {
+          "date": "2026-11-19",
+          "lastDate": null,
+          "from": null,
+          "to": null,
+          "substituteNote": null
+        }
+      }
+    ]
+  },
+  "ReportAbsenceResponse": {
+    "valid": [
+      {
+        "ok": true,
+        "refusal": null,
+        "absenceId": "abs_3f2a9c0d1e4b5a6c7d8e",
+        "shiftIds": ["abs_3f2a9c0d1e4b5a6c7d8e_2026-11-19_laerer"],
+        "firstDispatchAt": "2026-11-19T05:30:00.000Z"
+      },
+      {
+        "ok": true,
+        "refusal": null,
+        "absenceId": "abs_3f2a9c0d1e4b5a6c7d8e",
+        "shiftIds": [],
+        "firstDispatchAt": null
+      },
+      {
+        "ok": false,
+        "refusal": "too_long",
+        "absenceId": null,
+        "shiftIds": [],
+        "firstDispatchAt": null
+      },
+      {
+        "ok": false,
+        "refusal": "note_sensitive",
+        "absenceId": null,
+        "shiftIds": [],
+        "firstDispatchAt": null
+      }
+    ],
+    "invalid": [
+      {
+        "why": "the refusal must be known",
+        "doc": {
+          "ok": false,
+          "refusal": "syk",
+          "absenceId": null,
+          "shiftIds": [],
+          "firstDispatchAt": null
+        }
+      },
+      {
+        "why": "shiftIds is required",
+        "doc": {
+          "ok": true,
+          "refusal": null,
+          "absenceId": "abs-001",
+          "firstDispatchAt": null
+        }
+      }
+    ]
+  },
   "WithdrawAbsenceRequest": {
     "valid": [
       {

@@ -66,3 +66,12 @@ export function isoWeekday(date: string): number {
   const sundayIsZero = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return sundayIsZero === 0 ? 7 : sundayIsZero;
 }
+
+/** How many local dates from first to last, both counted: the same date -> 1. */
+export function daysInclusive(first: string, last: string): number {
+  const toUtc = (date: string) => {
+    const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((toUtc(last) - toUtc(first)) / 86_400_000) + 1;
+}

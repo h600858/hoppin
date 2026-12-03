@@ -124,6 +124,8 @@ export function shiftFrom(
       // Only an admin sets this for a whole shift. Subjects on the school's
       // list are handled per lesson by the formal_competence filter.
       requiresFormalCompetence: false,
+      // Shown to the substitute in the app, never in SMS or push (step 10).
+      substituteNote: absence.substituteNote,
       status: "pending",
       deadlineAt: null,
       assignedSubstituteId: null,

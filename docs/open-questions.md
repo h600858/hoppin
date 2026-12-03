@@ -119,13 +119,15 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
 31. **Svar fra pushen uten å åpne appen (2b).** Ta opp igjen i piloten: trykker
     vikarene ja i pushen og blir irritert over at appen åpnes? Krever Firebase i
     bakgrunnsisolaten og et nytt varsel med resultatet.
-32. **Notat fra læreren.** Skisse 02 har et notat fra læreren på forespørselen. Det
-    hører til lærerens del i steg 10, og må gjennom regel 11 (ingen fraværsgrunn).
+32. ~~**Notat fra læreren.**~~ Besvart 2026-12-03: eget felt `substituteNote`, bare i
+    appen, sjekket mot regel 11 når det meldes (decisions/0018).
 33. **Svarandel i profilen.** Skisse 04 viser «Forespørsler jeg har svart på». Skal
     statistikkjobben telle svar (ja og nei), så profilen kan vise det, eller er «sagt
     ja til» det riktige tallet å vise vikaren?
 34. **Innsyn som fil.** «Mine data» er en skjerm. Bør vikaren også kunne laste ned
     dataene som en fil (dataportabilitet)? Ta med til personvernombudet sammen med 29.
+35. **Dekket i stilletiden.** Blir alle timene dekket mellom 21:00 og 06:30, får læreren
+    ingen push. Skal den sendes når stilletiden er over, eller holder statusen i appen?
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isoWeekday, localDateOf, localDayBounds, localToInstant, nextDate, offsetMinutes } from "./local_day";
+import { daysInclusive, isoWeekday, localDateOf, localDayBounds, localToInstant, nextDate, offsetMinutes } from "./local_day";
 
 const OSLO = "Europe/Oslo";
 
@@ -63,5 +63,14 @@ describe("isoWeekday", () => {
     expect(isoWeekday("2026-11-16")).toBe(1);
     expect(isoWeekday("2026-11-19")).toBe(4);
     expect(isoWeekday("2026-11-22")).toBe(7);
+  });
+});
+
+describe("daysInclusive", () => {
+  it("counts both ends, also across months and summer time", () => {
+    expect(daysInclusive("2026-11-19", "2026-11-19")).toBe(1);
+    expect(daysInclusive("2026-11-19", "2026-11-20")).toBe(2);
+    expect(daysInclusive("2026-11-30", "2026-12-13")).toBe(14);
+    expect(daysInclusive("2027-03-27", "2027-03-29")).toBe(3);
   });
 });

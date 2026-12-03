@@ -81,6 +81,70 @@
         "ok": { "const": true }
       }
     },
+    "ReportAbsenceRequest": {
+      "title": "ReportAbsenceRequest",
+      "description": "A staff member reports their own absence in the app (step 10). Local dates and times in the school's time zone. Whole days when from and to are null; from is the start on the first day and to the end on the last day.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "lastDate", "from", "to", "substituteNote", "idempotencyKey"],
+      "properties": {
+        "date": { "$ref": "common.schema.json#/$defs/LocalDate" },
+        "lastDate": {
+          "description": "The last day, for an absence over several days. Null for one day.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/LocalDate" }, { "type": "null" }]
+        },
+        "from": {
+          "description": "Start on the first day. Null for midnight.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/LocalTime" }, { "type": "null" }]
+        },
+        "to": {
+          "description": "End on the last day. Null for the end of the day.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/LocalTime" }, { "type": "null" }]
+        },
+        "substituteNote": {
+          "description": "Message to the substitute. Shown in the app only, never in SMS or push.",
+          "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 300 }, { "type": "null" }]
+        },
+        "idempotencyKey": {
+          "description": "Unique per report. Repeated calls with the same key give the same result.",
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      }
+    },
+    "ReportAbsenceResponse": {
+      "title": "ReportAbsenceResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "refusal", "absenceId", "shiftIds", "firstDispatchAt"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "refusal": {
+          "description": "ends_before_start, in_the_past, too_long (more than 14 days), or note_sensitive: the note to the substitute names the person or says something about why they are away (rule 11).",
+          "anyOf": [
+            {
+              "title": "AbsenceRefusal",
+              "type": "string",
+              "enum": ["ends_before_start", "in_the_past", "too_long", "note_sensitive"]
+            },
+            { "type": "null" }
+          ]
+        },
+        "absenceId": {
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/DocumentId" }, { "type": "null" }]
+        },
+        "shiftIds": {
+          "description": "The shifts built from the timetable. Empty when no lessons need cover.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/DocumentId" }
+        },
+        "firstDispatchAt": {
+          "description": "When the first requests to substitutes may go out: now, or the end of the quiet hours. Null without shifts.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/Instant" }, { "type": "null" }]
+        }
+      }
+    },
     "WithdrawAbsenceRequest": {
       "title": "WithdrawAbsenceRequest",
       "type": "object",
@@ -413,7 +477,7 @@
             "additionalProperties": false,
             "required": ["kind", "channel", "status", "title", "body", "createdAt", "deliveredAt"],
             "properties": {
-              "kind": { "type": "string", "enum": ["offer", "offer_closed", "escalation", "assigned"] },
+              "kind": { "type": "string", "enum": ["offer", "offer_closed", "escalation", "assigned", "covered"] },
               "channel": { "$ref": "common.schema.json#/$defs/Channel" },
               "status": { "type": "string", "enum": ["pending", "logged", "blocked", "sent", "delivered", "failed"] },
               "title": { "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }] },

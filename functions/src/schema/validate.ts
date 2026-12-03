@@ -53,6 +53,8 @@ import type {
   TimetableEntry,
   UndoClaimRequest,
   UndoClaimResponse,
+  ReportAbsenceRequest,
+  ReportAbsenceResponse,
   WithdrawAbsenceRequest,
   WithdrawAbsenceResponse,
 } from "../generated/types";
@@ -92,6 +94,8 @@ export interface CallableTypes {
   UndoClaimResponse: UndoClaimResponse;
   DeclineOfferRequest: DeclineOfferRequest;
   DeclineOfferResponse: DeclineOfferResponse;
+  ReportAbsenceRequest: ReportAbsenceRequest;
+  ReportAbsenceResponse: ReportAbsenceResponse;
   WithdrawAbsenceRequest: WithdrawAbsenceRequest;
   WithdrawAbsenceResponse: WithdrawAbsenceResponse;
   RunMatchingNowRequest: RunMatchingNowRequest;

@@ -39,6 +39,7 @@ export function shift(overrides: Partial<Shift> & LessonOverrides = {}): Shift {
     role: "laerer",
     lessons: [],
     requiresFormalCompetence: false,
+    substituteNote: null,
     status: "offering",
     deadlineAt: null,
     assignedSubstituteId: null,

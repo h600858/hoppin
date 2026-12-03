@@ -71,6 +71,7 @@ beforeEach(async () => {
     startsAt: "2026-11-18T23:00:00.000Z",
     endsAt: "2026-11-19T23:00:00.000Z",
     comment: COMMENT,
+    substituteNote: null,
     source: "staff",
     status: "active",
     reportedAt: now,

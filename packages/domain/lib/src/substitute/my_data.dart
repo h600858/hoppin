@@ -213,7 +213,7 @@ class MyMessage {
     deliveredAt: r.instantOrNull('deliveredAt'),
   );
 
-  /// offer, offer_closed, escalation or assigned.
+  /// offer, offer_closed, escalation, assigned or covered.
   final String kind;
   final Channel channel;
 

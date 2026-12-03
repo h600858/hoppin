@@ -33,6 +33,7 @@ function shift(overrides: Partial<Shift> = {}): Shift {
       },
     ],
     requiresFormalCompetence: false,
+    substituteNote: null,
     status: "offering",
     deadlineAt: "2026-11-19T06:00:00.000Z",
     assignedSubstituteId: null,

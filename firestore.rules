@@ -118,26 +118,8 @@ service cloud.firestore {
       // Den som er borte, og administrator. Aldri vikarer eller kolleger (regel 11).
       allow read: if isStaff(resource.data.staffId) || isAdminAt(resource.data.schoolId);
 
-      // En ansatt melder eget fravær. Endring og sletting skjer aldri fra
-      // klienten (withdrawAbsence er en callable).
-      allow create: if isStaff(request.resource.data.staffId)
-        && validNewAbsence(request.resource.data);
-    }
-
-    // Samme felt som absence.schema.json.
-    function validNewAbsence(a) {
-      let keys = ['tenantId', 'schoolId', 'staffId', 'startsAt', 'endsAt', 'comment',
-                  'source', 'status', 'reportedAt', 'reportedBy'];
-      return a.keys().hasAll(keys) && a.keys().hasOnly(keys)
-        && inTenant(a.tenantId)
-        && isStaffAt(a.schoolId)
-        && a.reportedBy == claims().staffId
-        && a.source == 'staff'
-        && a.status == 'active'
-        && a.startsAt is timestamp && a.endsAt is timestamp && a.endsAt > a.startsAt
-        && a.reportedAt is timestamp
-        && (a.comment == null
-            || (a.comment is string && a.comment.size() >= 1 && a.comment.size() <= 500));
+      // Ingen skriving fra appen. Fravær meldes med reportAbsence og trekkes
+      // med withdrawAbsence, begge callables (steg 10A, decisions/0018).
     }
 
     // ----------------------------------------------------------------------

@@ -19,6 +19,7 @@ class Shift {
     required this.role,
     required this.lessons,
     required this.requiresFormalCompetence,
+    required this.substituteNote,
     required this.status,
     required this.deadlineAt,
     required this.assignedSubstituteId,
@@ -44,6 +45,7 @@ class Shift {
         maxItems: 20,
       ),
       requiresFormalCompetence: r.boolean('requiresFormalCompetence'),
+      substituteNote: r.stringOrNull('substituteNote', maxLength: 300),
       status: r.enumValue('status', ShiftStatus.values),
       deadlineAt: r.instantOrNull('deadlineAt'),
       assignedSubstituteId: r.documentIdOrNull('assignedSubstituteId'),
@@ -69,6 +71,10 @@ class Shift {
 
   /// Set by an admin when the whole shift needs formal competence.
   final bool requiresFormalCompetence;
+
+  /// The note from the person who is away, such as where the plan is. Shown
+  /// in the app only, never in SMS or push (step 10A).
+  final String? substituteNote;
   final ShiftStatus status;
 
   /// When the shift escalates to a person. Null until offering starts.
@@ -87,6 +93,7 @@ class Shift {
     'role': role.value,
     'lessons': [for (final lesson in lessons) lesson.toMap()],
     'requiresFormalCompetence': requiresFormalCompetence,
+    'substituteNote': substituteNote,
     'status': status.value,
     'deadlineAt': deadlineAt,
     'assignedSubstituteId': assignedSubstituteId,

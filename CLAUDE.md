@@ -127,6 +127,8 @@ claimShift({offerId, idempotencyKey})
   -> {ok: true, undoUntil} | {ok: false, reason: "allerede_tatt" | "utloept" | "ikke_din"}
 undoClaim({offerId}) -> {ok: boolean}
 declineOffer({offerId, reason: "kan_ikke" | "utilgjengelig_hele_dagen"}) -> {ok: true}
+reportAbsence({date, lastDate, from, to, substituteNote, idempotencyKey})
+  -> {ok, refusal, absenceId, shiftIds, firstDispatchAt}                         (ansatt)
 withdrawAbsence({absenceId}) -> {ok: true}
 runMatchingNow({schoolId}) -> {runId, shifts: [{shiftId, wave, offers, written}]}   (admin)
 linkAccount({}) -> {ok: true, role, admin} | {ok: false, reason: "ikke_registrert" | "ingen_tilgang" | "flere_roller"}

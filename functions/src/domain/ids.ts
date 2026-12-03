@@ -45,6 +45,15 @@ export function callResultId(callerId: string, idempotencyKey: string): string {
   return sha256(`${callerId}\n${idempotencyKey}`);
 }
 
+/**
+ * An absence reported in the app (step 10A): the same caller and key always
+ * give the same ID, so a second call finds the first absence. Short, since
+ * the shift IDs start with it.
+ */
+export function reportedAbsenceId(staffId: string, idempotencyKey: string): string {
+  return `abs_${sha256(`${staffId}\n${idempotencyKey}`).slice(0, 20)}`;
+}
+
 /** One shift per absence, local date and role (decisions/0010). */
 export function shiftId(absenceId: string, localDate: string, role: string): string {
   return `${absenceId}_${localDate}_${role}`;

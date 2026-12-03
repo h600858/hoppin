@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "tenantId", "schoolId", "absenceId", "date", "startsAt", "endsAt", "role",
-    "lessons", "requiresFormalCompetence", "status",
+    "lessons", "requiresFormalCompetence", "substituteNote", "status",
     "deadlineAt", "assignedSubstituteId", "assignedAt", "createdAt"
   ],
   "properties": {
@@ -28,6 +28,10 @@
     "requiresFormalCompetence": {
       "description": "Set by an admin (or later the AI layer) when the whole shift needs formal competence. Lessons in a subject on the school's list need it regardless.",
       "type": "boolean"
+    },
+    "substituteNote": {
+      "description": "The note to the substitute from the absence, copied when the shift is built (step 10). Shown in the app to substitutes who may read the shift. Never in SMS or push (rule 11 guard).",
+      "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 300 }, { "type": "null" }]
     },
     "status": { "$ref": "common.schema.json#/$defs/ShiftStatus" },
     "deadlineAt": {

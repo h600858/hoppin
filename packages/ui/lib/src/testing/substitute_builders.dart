@@ -15,6 +15,7 @@ Shift testShift({
   String schoolId = 'bjorkelia',
   Role role = Role.laerer,
   List<Lesson>? lessons,
+  String? substituteNote,
 }) {
   final start = startsAt ?? DateTime.utc(2026, 11, 19, 7, 30);
   final end = endsAt ?? DateTime.utc(2026, 11, 19, 13);
@@ -40,6 +41,7 @@ Shift testShift({
           ),
         ],
     requiresFormalCompetence: false,
+    substituteNote: substituteNote,
     status: status,
     deadlineAt: DateTime.utc(2026, 11, 19, 6),
     assignedSubstituteId: assignedSubstituteId,

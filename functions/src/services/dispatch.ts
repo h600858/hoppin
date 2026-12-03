@@ -8,9 +8,10 @@ import type { Gateways, PushDevice } from "../dispatch/gateways";
 import { smsSegments } from "../dispatch/gsm7";
 import { offerSms } from "../dispatch/offer_sms";
 import { newShortCode } from "../dispatch/short_code";
-import { offerClosedPush, offerPush, type OfferTextFacts } from "../dispatch/texts";
+import { coveredPush, offerClosedPush, offerPush, type OfferTextFacts } from "../dispatch/texts";
 import type { Clock } from "../domain/clock";
 import { closedReason } from "../domain/closed_notice";
+import { isNewlyCovered } from "../domain/covered";
 import { type DispatchOffer, planDispatch } from "../domain/dispatch_plan";
 import { adminTaskId } from "../domain/ids";
 import { localDateOf, localDayBounds } from "../domain/local_day";
@@ -236,12 +237,18 @@ function textFacts(school: School, shift: Shift): OfferTextFacts {
   };
 }
 
-/** What rule 11 forbids for this shift: the absent person's name and the absence comment. */
+/**
+ * What rule 11 forbids for this shift: the absent person's name, the absence
+ * comment, and the note to the substitute, which is for the app only.
+ */
 export async function guardFacts(db: Firestore, shift: Shift): Promise<{ names: string[]; phrases: (string | null)[] }> {
   const absence = await readDoc("absence", docRef(db, "absence", shift.absenceId));
   const staff =
     absence?.data.staffId != null ? await readDoc("staff", docRef(db, "staff", absence.data.staffId)) : null;
-  return { names: staff === null ? [] : [staff.data.name], phrases: [absence?.data.comment ?? null] };
+  return {
+    names: staff === null ? [] : [staff.data.name],
+    phrases: [absence?.data.comment ?? null, absence?.data.substituteNote ?? null],
+  };
 }
 
 /** The messages to write for an offer, or null when rule 11 stops them. */
@@ -510,6 +517,85 @@ export async function notifyOfferClosed(
     openedAt: null,
   };
   return sendOnce(deps, { id, data: message }, asDevices(devices));
+}
+
+/**
+ * Called by onShiftWritten (step 10A). When the change made every lesson of
+ * the absence covered, the person who is away gets one push: "Alle timene
+ * dine tor 19.11 har vikar." Push only, never SMS, and nothing if they have
+ * no app, dispatch is off or it is quiet hours: the app shows the status.
+ * The message ID {absenceId}_covered_push makes it once per absence.
+ */
+export async function notifyCovered(deps: DispatchDeps, shiftId: string, before: Shift | null, after: Shift | null): Promise<boolean> {
+  if (after === null || before?.status === after.status) {
+    return false;
+  }
+  const { db, clock } = deps;
+  const now = clock.now().toISOString();
+
+  // The other shifts of the absence as they are now, and this one before and after.
+  const shifts = await readQuery("shift", collection(db, "shift").where("absenceId", "==", after.absenceId));
+  const others = shifts.filter((s) => s.id !== shiftId).map((s) => s.data);
+  const statusesBefore = [...others.map((s) => s.status), ...(before === null ? [] : [before.status])];
+  const statusesAfter = [...others.map((s) => s.status), after.status];
+  if (!isNewlyCovered(statusesBefore, statusesAfter)) {
+    return false;
+  }
+
+  const [absence, school, config] = await Promise.all([
+    readDoc("absence", docRef(db, "absence", after.absenceId)),
+    readDoc("school", docRef(db, "school", after.schoolId)),
+    readDoc("schoolConfig", docRef(db, "schoolConfig", after.schoolId)),
+  ]);
+  const staffId = absence?.data.staffId ?? null;
+  if (absence === null || staffId === null || school === null || config === null || !config.data.dispatchEnabled) {
+    return false;
+  }
+  if (!maySendAt(now, "normal", config.data.quietHours, school.data.timeZone)) {
+    return false;
+  }
+  const devices = (await devicesOf(db, "staff", [staffId])).get(staffId) ?? [];
+  if (devices.length === 0) {
+    return false;
+  }
+
+  const covered = [...others, after]
+    .filter((s) => s.status !== "withdrawn" && s.status !== "cancelled")
+    .map((s) => s.startsAt)
+    .sort();
+  const text = coveredPush({
+    firstStartsAt: covered[0]!,
+    lastStartsAt: covered[covered.length - 1]!,
+    timeZone: school.data.timeZone,
+  });
+  const guard = checkOutgoing([text.title, text.body], await guardFacts(db, after));
+  if (!guard.ok) {
+    logger.error("Covered push stopped by rule 11", { absenceId: after.absenceId, problem: guard.problem });
+    return false;
+  }
+  const message: Message = {
+    tenantId: absence.data.tenantId,
+    schoolId: absence.data.schoolId,
+    kind: "covered",
+    channel: "push",
+    offerId: null,
+    shiftId: null,
+    recipientKind: "staff",
+    recipientId: staffId,
+    to: null,
+    title: text.title,
+    body: text.body,
+    segments: null,
+    gateway: deps.gateways.push.name,
+    status: "pending",
+    providerMessageId: null,
+    error: null,
+    createdAt: now,
+    sentAt: null,
+    deliveredAt: null,
+    openedAt: null,
+  };
+  return sendOnce(deps, { id: messageId(after.absenceId, "covered", "push"), data: message }, asDevices(devices));
 }
 
 /**

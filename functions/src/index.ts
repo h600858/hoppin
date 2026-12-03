@@ -3,6 +3,7 @@ import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/fire
 import { getMessaging } from "firebase-admin/messaging";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { handleReportAbsence } from "./callables/absence_report";
 import { handleAnswerPage } from "./callables/answer_page";
 import { handleClaimShift, handleDeclineOffer, handleUndoClaim } from "./callables/answers";
 import { handleDeliveryReport } from "./callables/delivery_report";
@@ -26,7 +27,7 @@ import { loadClock } from "./data/dev_clock";
 import { defaultDb } from "./data/firestore";
 import { fcmSender, type Gateways, selectGateways } from "./dispatch/gateways";
 import { buildShiftsForAbsence } from "./services/build_shifts";
-import { notifyOfferClosed } from "./services/dispatch";
+import { notifyCovered, notifyOfferClosed } from "./services/dispatch";
 import { personFrom, syncClaims } from "./services/sync_claims";
 import { cleanupCallResults, tickAll } from "./services/tick";
 
@@ -86,6 +87,12 @@ export const linkAccount = onCall<unknown>(async (request) =>
 
 export const runMatchingNow = onCall<unknown>(async (request) =>
   handleRunMatchingNow(request.data, request.auth, await deps()),
+);
+
+// A staff member reports their own absence (step 10A). Builds the shifts at
+// once, so the answer can be the receipt.
+export const reportAbsence = onCall<unknown>(async (request) =>
+  handleReportAbsence(request.data, request.auth, await deps()),
 );
 
 export const withdrawAbsence = onCall<unknown>(async (request) =>
@@ -170,6 +177,20 @@ export const onOfferWritten = onDocumentWritten("offers/{offerId}", async (event
     offerId,
     before?.exists ? decode("offer", before.ref.path, before.data()) : null,
     after?.exists ? decode("offer", after.ref.path, after.data()) : null,
+  );
+});
+
+// A shift changed: when every lesson of the absence is covered, tell the
+// person who is away, once, by push (step 10A).
+export const onShiftWritten = onDocumentWritten("shifts/{shiftId}", async (event) => {
+  const { shiftId } = event.params;
+  const before = event.data?.before;
+  const after = event.data?.after;
+  await notifyCovered(
+    await dispatchDeps(),
+    shiftId,
+    before?.exists ? decode("shift", before.ref.path, before.data()) : null,
+    after?.exists ? decode("shift", after.ref.path, after.data()) : null,
   );
 });
 

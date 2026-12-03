@@ -42,6 +42,7 @@ async function reportAnne() {
     startsAt: "2026-11-18T23:00:00.000Z",
     endsAt: "2026-11-19T23:00:00.000Z",
     comment: null,
+    substituteNote: null,
     source: "staff",
     status: "active",
     reportedAt: now,

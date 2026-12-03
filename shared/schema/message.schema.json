@@ -35,13 +35,14 @@
       "$ref": "common.schema.json#/$defs/DocumentId"
     },
     "kind": {
-      "description": "offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift.",
+      "description": "offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift. covered: tells the person who is away that every lesson of the absence has a substitute, push only (step 10).",
       "type": "string",
       "enum": [
         "offer",
         "offer_closed",
         "escalation",
-        "assigned"
+        "assigned",
+        "covered"
       ]
     },
     "channel": {

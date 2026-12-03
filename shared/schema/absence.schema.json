@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schema.innhopp.no/absence.schema.json",
   "title": "Absence",
-  "description": "A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11).",
+  "description": "A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11). The substitute note is shown to the substitute in the app, never in SMS or push.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "tenantId", "schoolId", "staffId", "startsAt", "endsAt", "comment",
-    "source", "status", "reportedAt", "reportedBy"
+    "substituteNote", "source", "status", "reportedAt", "reportedBy"
   ],
   "properties": {
     "tenantId": { "$ref": "common.schema.json#/$defs/DocumentId" },
@@ -20,6 +20,10 @@
     "endsAt": { "$ref": "common.schema.json#/$defs/Instant" },
     "comment": {
       "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 500 }, { "type": "null" }]
+    },
+    "substituteNote": {
+      "description": "Message to the substitute, such as where the plan for the day is (step 10). Copied to the shifts and shown in the app only: never in SMS or push, and the rule 11 guard stops it there.",
+      "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 300 }, { "type": "null" }]
     },
     "source": {
       "description": "staff: reported in the mobile app. admin: created in the admin web app.",

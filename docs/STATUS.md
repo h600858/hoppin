@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-02 (steg 9B2)
+Sist oppdatert: 2026-12-03 (steg 10A)
 
 ## Gjort
 
@@ -227,14 +227,34 @@ ennå:** Dart-koden er skrevet uten tilgang til Dart.
 - **9B2.6 Tester:** domene, formattering, alle cubitene, alle skjermene og app-tester
   for navigasjonen.
 
+**Steg 10A: Lærerappen, backend** er skrevet (decisions/0018). TypeScript er sjekket
+her mot minnedatabasen; regeltestene krever ekte emulator.
+
+- **10A.1 `reportAbsence`:** callable som melder fravær, bygger oppdragene med en gang og
+  svarer med oppdragene og første utsending. Idempotent med en ID laget av nøkkelen.
+- **10A.2 Eirik skriver:** `planAbsenceReport` (perioden i skolens tid, tre avslag) og
+  `isNewlyCovered` (når alt er dekket). Testene ligger klare.
+- **10A.3 Beskjed til vikaren:** `substituteNote` på fravær og oppdrag. Sjekkes mot regel
+  11 når den meldes, og stoppes av vakten hvis den havner i SMS eller push.
+- **10A.4 Dekket:** `onShiftWritten` sender én push til den som er borte når alle timene
+  har vikar. Ny meldingstype `covered`.
+- **10A.5 Regler:** appen skriver ikke lenger i `absences`.
+- **10A.6 Tester:** enhetstester, emulatortester for callablen og pushen, regeltester,
+  skjema og fixturer, og Dart-modellene for de nye feltene.
+
 ## Neste steg
 
-1. `dart format apps packages`, `flutter analyze` (kjør `dart fix --apply` hvis det
-   bare er `prefer_const`), `dart test` i `packages/domain`, og `flutter test` i
-   `packages/data`, `packages/ui` og `apps/mobile`.
-2. **Steg 10:** lærerens og de ansattes del av mobilappen.
+1. Skriv `planAbsenceReport` og `isNewlyCovered`, og kjør `npm run gen:types`, `npm run
+   lint`, `npm test` og `npm run test:emulator:ci` i `functions`, og `dart test` i
+   `packages/domain`.
+2. **Steg 10B:** lærerappen: startside, meld fravær, kvittering og push for ansatte.
 
 ## Prøv selv i emulatoren
+
+**Meld fravær (steg 10A):** seed på nytt (`npm run seed`), siden oppdrag og fravær har
+fått et nytt felt. Kall `reportAbsence` som Eva Fjeld (`staff-5a`) fra appen i 10B, eller
+i en test. Svaret har oppdragene og når første forespørsel går ut. Bekreft oppdraget
+(tikk etter at en vikar har sagt ja), og se meldingen `{absenceId}_covered_push`.
 
 **Resten av vikarappen (steg 9B2):** logg inn som Kari (`00000101`).
 
@@ -317,6 +337,9 @@ ennå:** Dart-koden er skrevet uten tilgang til Dart.
 
 - **Dart-koden for steg 9A, 9B1 og 9B2 er skrevet uten tilgang til Dart og
   Flutter**, og emulatortestene er bare kjørt mot minnedatabasen. Kjør alt før commit.
+- Pushen «timene dine er dekket» sendes ikke i stilletiden, og kommer ikke senere.
+- Vakten for regel 11 kan stoppe en uskyldig beskjed til vikaren, for eksempel med ordet
+  «lege» om noe annet. Da må læreren skrive den om.
 - Profilen viser andelen tilbud hun har sagt ja til, ikke svarandelen: statistikken
   teller ikke nei ennå (decisions/0017).
 - Mine oppdrag leser alle tildelingene hennes, uten tidsgrense. Det må begrenses når

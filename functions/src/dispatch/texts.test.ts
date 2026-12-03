@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { schemas } from "../generated/schemas";
 import { gsm7Length } from "./gsm7";
+import { checkOutgoing } from "./outgoing_guard";
 import {
   assignedPush,
   assignedSms,
   classNames,
+  coveredPush,
   clockTime,
   escalationPush,
   escalationSms,
@@ -140,5 +142,33 @@ describe("assignedPush and assignedSms", () => {
       "Du er satt opp som vikar tor 19.11 kl 08:30-14:00, 5A, Bjørkelia skole. Ta kontakt med skolen om noe ikke stemmer.",
     );
     expect(assignedPush({ ...facts, role: "assistent" }).title).toBe("Du er satt opp som assistentvikar");
+  });
+});
+
+describe("coveredPush", () => {
+  it("one day, and several days", () => {
+    expect(
+      coveredPush({
+        firstStartsAt: "2026-11-19T07:30:00.000Z",
+        lastStartsAt: "2026-11-19T11:15:00.000Z",
+        timeZone: "Europe/Oslo",
+      }),
+    ).toEqual({ title: "Timene dine er dekket", body: "Alle timene dine tor 19.11 har vikar." });
+    expect(
+      coveredPush({
+        firstStartsAt: "2026-11-19T07:30:00.000Z",
+        lastStartsAt: "2026-11-20T07:30:00.000Z",
+        timeZone: "Europe/Oslo",
+      }).body,
+    ).toBe("Alle timene dine tor 19.11 til fre 20.11 har vikar.");
+  });
+
+  it("passes the rule 11 guard", () => {
+    const text = coveredPush({
+      firstStartsAt: "2026-11-19T07:30:00.000Z",
+      lastStartsAt: "2026-11-19T07:30:00.000Z",
+      timeZone: "Europe/Oslo",
+    });
+    expect(checkOutgoing([text.title, text.body], { names: ["Ingrid Berg"], phrases: [] })).toEqual({ ok: true });
   });
 });

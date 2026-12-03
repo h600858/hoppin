@@ -28,6 +28,7 @@ function absence(overrides: Partial<Absence> = {}): Absence {
     startsAt: "2026-11-18T23:00:00.000Z",
     endsAt: "2026-11-19T23:00:00.000Z",
     comment: null,
+    substituteNote: null,
     source: "staff",
     status: "active",
     reportedAt: "2026-11-18T19:00:00.000Z",
@@ -71,6 +72,7 @@ describe("planShiftsForAbsence", () => {
       status: "pending",
       deadlineAt: null,
       requiresFormalCompetence: false,
+      substituteNote: null,
       createdAt: "2026-11-18T19:00:00.000Z",
     });
     expect(localTimes(shift!.shift.lessons)).toEqual(["08:30", "09:15", "10:15", "11:00", "12:30", "13:15"]);

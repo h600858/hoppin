@@ -53,6 +53,7 @@ beforeEach(async () => {
     startsAt: THURSDAY.startsAt,
     endsAt: THURSDAY.endsAt,
     comment: null,
+    substituteNote: null,
     source: "staff",
     status: "active",
     reportedAt: now,

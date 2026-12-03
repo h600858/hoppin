@@ -9,6 +9,15 @@ export type ClaimShiftResponse = ClaimShiftAccepted | ClaimShiftRejected;
  * Point in time, UTC, ISO 8601. Stored as Firestore Timestamp.
  */
 export type Instant = string;
+/**
+ * Calendar date without time, YYYY-MM-DD.
+ */
+export type LocalDate = string;
+/**
+ * Wall clock time HH:mm in the school's time zone.
+ */
+export type LocalTime = string;
+export type AbsenceRefusal = "ends_before_start" | "in_the_past" | "too_long" | "note_sensitive";
 export type ManualAssignmentRefusal =
   | "not_escalated"
   | "ended"
@@ -24,10 +33,6 @@ export type ManualAssignmentRefusal =
  * ISO weekday, Monday is 1.
  */
 export type Weekday = number;
-/**
- * Wall clock time HH:mm in the school's time zone.
- */
-export type LocalTime = string;
 /**
  * Trinn 1 to 10.
  */
@@ -54,10 +59,6 @@ export type Subject =
   | "fremmedsprak"
   | "valgfag"
   | "annet";
-/**
- * Calendar date without time, YYYY-MM-DD.
- */
-export type LocalDate = string;
 /**
  * Class as the school writes it, for example 5B.
  */
@@ -108,6 +109,8 @@ export interface AllSchemas {
   UndoClaimResponse?: UndoClaimResponse;
   DeclineOfferRequest?: DeclineOfferRequest;
   DeclineOfferResponse?: DeclineOfferResponse;
+  ReportAbsenceRequest?: ReportAbsenceRequest;
+  ReportAbsenceResponse?: ReportAbsenceResponse;
   WithdrawAbsenceRequest?: WithdrawAbsenceRequest;
   WithdrawAbsenceResponse?: WithdrawAbsenceResponse;
   RunMatchingNowRequest?: RunMatchingNowRequest;
@@ -197,6 +200,48 @@ export interface DeclineOfferRequest {
 }
 export interface DeclineOfferResponse {
   ok: true;
+}
+/**
+ * A staff member reports their own absence in the app (step 10). Local dates and times in the school's time zone. Whole days when from and to are null; from is the start on the first day and to the end on the last day.
+ */
+export interface ReportAbsenceRequest {
+  date: LocalDate;
+  /**
+   * The last day, for an absence over several days. Null for one day.
+   */
+  lastDate: LocalDate | null;
+  /**
+   * Start on the first day. Null for midnight.
+   */
+  from: LocalTime | null;
+  /**
+   * End on the last day. Null for the end of the day.
+   */
+  to: LocalTime | null;
+  /**
+   * Message to the substitute. Shown in the app only, never in SMS or push.
+   */
+  substituteNote: string | null;
+  /**
+   * Unique per report. Repeated calls with the same key give the same result.
+   */
+  idempotencyKey: string;
+}
+export interface ReportAbsenceResponse {
+  ok: boolean;
+  /**
+   * ends_before_start, in_the_past, too_long (more than 14 days), or note_sensitive: the note to the substitute names the person or says something about why they are away (rule 11).
+   */
+  refusal: AbsenceRefusal | null;
+  absenceId: DocumentId | null;
+  /**
+   * The shifts built from the timetable. Empty when no lessons need cover.
+   */
+  shiftIds: DocumentId[];
+  /**
+   * When the first requests to substitutes may go out: now, or the end of the quiet hours. Null without shifts.
+   */
+  firstDispatchAt: Instant | null;
 }
 export interface WithdrawAbsenceRequest {
   absenceId: DocumentId;
@@ -520,7 +565,7 @@ export interface MyDataPeriod {
   source: "substitute" | "admin";
 }
 export interface MyDataMessage {
-  kind: "offer" | "offer_closed" | "escalation" | "assigned";
+  kind: "offer" | "offer_closed" | "escalation" | "assigned" | "covered";
   channel: Channel;
   status: "pending" | "logged" | "blocked" | "sent" | "delivered" | "failed";
   title: string | null;
@@ -572,7 +617,7 @@ export interface SubstituteClaims {
   admin: false;
 }
 /**
- * A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11).
+ * A reported absence or a need created by an admin. Collection: absences. No reason category is stored (data minimisation). The comment is never part of outgoing messages (rule 11). The substitute note is shown to the substitute in the app, never in SMS or push.
  */
 export interface Absence {
   tenantId: DocumentId;
@@ -584,6 +629,10 @@ export interface Absence {
   startsAt: Instant;
   endsAt: Instant;
   comment: string | null;
+  /**
+   * Message to the substitute, such as where the plan for the day is (step 10). Copied to the shifts and shown in the app only: never in SMS or push, and the rule 11 guard stops it there.
+   */
+  substituteNote: string | null;
   /**
    * staff: reported in the mobile app. admin: created in the admin web app.
    */
@@ -815,9 +864,9 @@ export interface Message {
   tenantId: DocumentId;
   schoolId: DocumentId;
   /**
-   * offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift.
+   * offer: asks a substitute to take a shift. offer_closed: tells a substitute who was asked that the shift is taken or no longer needed, push only (plan 8.1 step 5). escalation: tells an admin that the deadline passed with no substitute (plan 7.7). assigned: tells a substitute that an admin assigned her the shift. covered: tells the person who is away that every lesson of the absence has a substitute, push only (step 10).
    */
-  kind: "offer" | "offer_closed" | "escalation" | "assigned";
+  kind: "offer" | "offer_closed" | "escalation" | "assigned" | "covered";
   channel: Channel;
   offerId: DocumentId | null;
   shiftId: DocumentId | null;
@@ -1060,6 +1109,10 @@ export interface Shift {
    * Set by an admin (or later the AI layer) when the whole shift needs formal competence. Lessons in a subject on the school's list need it regardless.
    */
   requiresFormalCompetence: boolean;
+  /**
+   * The note to the substitute from the absence, copied when the shift is built (step 10). Shown in the app to substitutes who may read the shift. Never in SMS or push (rule 11 guard).
+   */
+  substituteNote: string | null;
   status: ShiftStatus;
   /**
    * When the shift escalates to a person. Null until offering starts.

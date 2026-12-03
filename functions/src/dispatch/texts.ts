@@ -207,3 +207,17 @@ export function assignedSms(facts: OfferTextFacts): string {
     `Du er satt opp som ${ROLE_NOUNS[facts.role]} ${shortDate(facts.startsAt, timeZone)} kl ${clockTime(facts.startsAt, timeZone)}-${clockTime(facts.endsAt, timeZone)}, ${shortWhat(facts)}, ${facts.schoolName}. Ta kontakt med skolen om noe ikke stemmer.`,
   );
 }
+
+// ---------------------------------------------------------------------------
+// To the person who is away (step 10A)
+
+/**
+ * Every lesson of the absence has a substitute. Push only. No names and
+ * nothing about the absence: only the days, from the first shift to the last.
+ */
+export function coveredPush(facts: { firstStartsAt: Instant; lastStartsAt: Instant; timeZone: string }): PushText {
+  const first = shortDate(facts.firstStartsAt, facts.timeZone);
+  const last = shortDate(facts.lastStartsAt, facts.timeZone);
+  const days = first === last ? first : `${first} til ${last}`;
+  return { title: "Timene dine er dekket", body: `Alle timene dine ${days} har vikar.` };
+}
