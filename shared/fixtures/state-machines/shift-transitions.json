@@ -6,9 +6,11 @@
   "allowed": [
     ["pending", "offering"],
     ["pending", "withdrawn"],
+    ["pending", "manually_assigned"],
     ["offering", "claimed"],
     ["offering", "escalated"],
     ["offering", "withdrawn"],
+    ["offering", "manually_assigned"],
     ["claimed", "confirmed"],
     ["claimed", "offering"],
     ["claimed", "cancelled"],
@@ -16,6 +18,7 @@
     ["escalated", "offering"],
     ["escalated", "manually_assigned"],
     ["escalated", "unfilled"],
-    ["escalated", "withdrawn"]
+    ["escalated", "withdrawn"],
+    ["unfilled", "manually_assigned"]
   ]
 }

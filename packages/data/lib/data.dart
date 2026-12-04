@@ -1,8 +1,10 @@
 export 'src/backend_config.dart';
+export 'src/firebase_admin_actions.dart';
 export 'src/firebase_auth_service.dart';
 export 'src/firebase_push_service.dart';
 export 'src/firebase_staff_actions.dart';
 export 'src/firebase_substitute_actions.dart';
+export 'src/firestore_admin_data.dart';
 export 'src/firestore_codec.dart';
 export 'src/firestore_staff_data.dart';
 export 'src/firestore_substitute_data.dart';

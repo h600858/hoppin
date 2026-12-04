@@ -24,12 +24,21 @@ describe("decideManualAssignment", () => {
     expect(decideManualAssignment(facts())).toEqual(ok);
   });
 
-  it.each(["pending", "offering", "claimed", "confirmed", "manually_assigned", "unfilled", "withdrawn"] as const)(
+  // Step 11B: at any time, not only after escalation.
+  it.each(["pending", "offering", "escalated", "unfilled"] as const)("assigns when the shift is %s", (shiftStatus) => {
+    expect(decideManualAssignment(facts({ shiftStatus }))).toEqual(ok);
+  });
+
+  it.each(["confirmed", "completed", "manually_assigned", "cancelled", "withdrawn"] as const)(
     "refuses when the shift is %s",
     (shiftStatus) => {
-      expect(decideManualAssignment(facts({ shiftStatus }))).toEqual({ ok: false, refusal: "not_escalated" });
+      expect(decideManualAssignment(facts({ shiftStatus }))).toEqual({ ok: false, refusal: "not_open" });
     },
   );
+
+  it("refuses while a substitute is taking it, in the undo window", () => {
+    expect(decideManualAssignment(facts({ shiftStatus: "claimed" }))).toEqual({ ok: false, refusal: "claimed" });
+  });
 
   it("refuses when the shift has ended", () => {
     expect(decideManualAssignment(facts({ now: "2026-11-19T13:00:00.000Z" }))).toEqual({ ok: false, refusal: "ended" });
@@ -77,9 +86,9 @@ describe("decideManualAssignment", () => {
   it("checks in this order: status, ended, pool, certificate, filters", () => {
     expect(
       decideManualAssignment(
-        facts({ shiftStatus: "offering", now: "2026-11-19T14:00:00.000Z", inPool: false, policeCertificateExpiresOn: null }),
+        facts({ shiftStatus: "withdrawn", now: "2026-11-19T14:00:00.000Z", inPool: false, policeCertificateExpiresOn: null }),
       ),
-    ).toEqual({ ok: false, refusal: "not_escalated" });
+    ).toEqual({ ok: false, refusal: "not_open" });
     expect(decideManualAssignment(facts({ now: "2026-11-19T14:00:00.000Z", inPool: false }))).toEqual({
       ok: false,
       refusal: "ended",

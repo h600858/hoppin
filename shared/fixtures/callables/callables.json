@@ -457,7 +457,7 @@
     "valid": [
       { "assigned": true, "refusal": null },
       { "assigned": false, "refusal": "police_certificate" },
-      { "assigned": false, "refusal": "not_escalated" }
+      { "assigned": false, "refusal": "not_open" }
     ],
     "invalid": [
       { "why": "already asked never stops a manual assignment", "doc": { "assigned": false, "refusal": "already_asked" } },

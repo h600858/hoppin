@@ -496,6 +496,49 @@ describe("messages, pushTokens and shortLinks", () => {
   });
 });
 
+describe("the lists admin web reads (step 11B)", () => {
+  // Every query names the school, so the rules can prove that it returns only
+  // what the admin may read. The same query from someone else is refused.
+  const lists = (db: Firestore) => ({
+    shifts: query(collection(db, "shifts"), where("schoolId", "==", "bjorkelia"), where("date", "==", "2026-11-19")),
+    offers: query(collection(db, "offers"), where("schoolId", "==", "bjorkelia"), where("shiftId", "==", "s1")),
+    escalations: query(
+      collection(db, "escalations"),
+      where("schoolId", "==", "bjorkelia"),
+      where("resolvedAt", "==", null),
+    ),
+    tasks: query(collection(db, "adminTasks"), where("schoolId", "==", "bjorkelia"), where("status", "==", "open")),
+    staff: query(collection(db, "staff"), where("schoolId", "==", "bjorkelia")),
+    substitutes: query(
+      collection(db, "substitutes"),
+      where("tenantId", "==", "fjellvik"),
+      where("schoolIds", "array-contains", "bjorkelia"),
+    ),
+    events: query(collection(db, "shifts/s1/events")),
+  });
+
+  it.each(["shifts", "offers", "escalations", "tasks", "staff", "substitutes", "events"] as const)(
+    "%s are listed for the school's admin",
+    async (name) => {
+      await assertSucceeds(getDocs(lists(as(REKTOR))[name]));
+    },
+  );
+
+  it.each(["shifts", "offers", "escalations", "tasks", "staff", "substitutes", "events"] as const)(
+    "%s are not listed for an admin at another school, or for staff",
+    async (name) => {
+      await assertFails(getDocs(lists(as(NORDLI_ADMIN))[name]));
+      await assertFails(getDocs(lists(as(ANNE))[name]));
+    },
+  );
+
+  it("the school, its config and one absence can be read by the admin", async () => {
+    await assertSucceeds(read(as(REKTOR), "schools/bjorkelia"));
+    await assertSucceeds(read(as(REKTOR), "schoolConfigs/bjorkelia"));
+    await assertSucceeds(read(as(REKTOR), "absences/abs-2"));
+  });
+});
+
 describe("everything else", () => {
   it("is closed", async () => {
     await assertFails(read(as(REKTOR), "unknown/x"));

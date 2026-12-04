@@ -24,11 +24,18 @@ enum ShiftStatus implements WireEnum {
   );
 
   Set<ShiftStatus> get allowedNext => switch (this) {
-    ShiftStatus.pending => const {ShiftStatus.offering, ShiftStatus.withdrawn},
+    // manuallyAssigned: an admin can assign at any time, not only after
+    // escalation (step 11B). Not from claimed: a substitute is taking it.
+    ShiftStatus.pending => const {
+      ShiftStatus.offering,
+      ShiftStatus.withdrawn,
+      ShiftStatus.manuallyAssigned,
+    },
     ShiftStatus.offering => const {
       ShiftStatus.claimed,
       ShiftStatus.escalated,
       ShiftStatus.withdrawn,
+      ShiftStatus.manuallyAssigned,
     },
     ShiftStatus.claimed => const {
       ShiftStatus.confirmed,
@@ -44,10 +51,10 @@ enum ShiftStatus implements WireEnum {
       ShiftStatus.unfilled,
       ShiftStatus.withdrawn,
     },
+    ShiftStatus.unfilled => const {ShiftStatus.manuallyAssigned},
     ShiftStatus.completed ||
     ShiftStatus.cancelled ||
     ShiftStatus.manuallyAssigned ||
-    ShiftStatus.unfilled ||
     ShiftStatus.withdrawn => const {},
   };
 

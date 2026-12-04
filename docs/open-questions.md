@@ -141,6 +141,12 @@ og datoen, og lag et beslutningsnotat hvis det påvirker arkitekturen.
     pause også lukke dem?
 41. **Adressen til admin web.** `admin.innhopp.no` er en plassholder i varselet. Bestemmes
     med domenet i steg 12.
+42. **Tildelt manuelt, men vikaren hadde et tilbud.** Når admin tildeler et oppdrag som
+    er sendt ut, forsvinner tilbudet fra appen til de andre uten melding. Er det nok,
+    eller skal de få «oppdraget er dekket»?
+43. **Flere administratorer samtidig.** To kan trykke «Tildel» på hver sin vikar. Den
+    første vinner, den andre får «ikke åpent lenger». Holder det, eller trengs en lås
+    med navn («Rita ser på denne»)?
 
 9. **Region og runtime.** Sjekk før steg 12 at Firestore, Functions (2. gen), Cloud
    Scheduler og Cloud Tasks finnes i europe-north1, og om Node.js 24 fortsatt er

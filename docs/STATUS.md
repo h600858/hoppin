@@ -1,6 +1,6 @@
 # Status
 
-Sist oppdatert: 2026-12-03 (steg 11A)
+Sist oppdatert: 2026-12-04 (steg 11B)
 
 ## Gjort
 
@@ -281,15 +281,33 @@ mot minnedatabasen; regeltestene krever ekte emulator.
 - **11A.8 Tester:** enhetstester, emulatortester for alle seks, regeltest for
   versjonsloggen, skjema og fixturer.
 
+**Steg 11B: Admin web, dagens oversikt og eskalering** er skrevet (decisions/0021).
+Dart‑koden er analysert her uten funn, domenetestene kjører grønt, og emulatortestene
+er kjørt mot ekte Firestore‑emulator. Widgettestene i Flutter er ikke kjørt her.
+
+- **11B.1 Tildel manuelt når som helst:** `assignManually` tar ventende, utsendte,
+  eskalerte og internt løste oppdrag, lukker åpne tilbud og avviser `claimed`.
+- **11B.2 Domene:** `AdminData` og `AdminActions`. Eirik skriver `overviewCounts`.
+- **11B.3 Data:** `FirestoreAdminData` og `FirebaseAdminActions`, og fire indekser.
+- **11B.4 Skall:** sidemeny med I dag og Eskaleringer, skuff under 1024 piksler.
+- **11B.5 Dagens oversikt:** de fire tallene, tabellen med filter, aktivitet, innboks,
+  forrige og neste dag, «Pause all utsending» og «Nytt behov».
+- **11B.6 Eskalering:** kandidatene med «Tildel», ledige ansatte, hvem som er spurt,
+  «Send bredere bølge» og «Løst internt».
+- **11B.7 Tester:** regeltester for alle lister, emulatortester for tildeling før
+  fristen, domene, data, cubiter, skjermer og app.
+
 ## Neste steg
 
-1. Skriv `planConfigChange`, og kjør `npm run gen:types`, `npm run lint`, `npm test` og
-   `npm run test:emulator:ci` i `functions`.
-2. **Steg 11B:** admin web: skall, dagens oversikt, eskaleringsskjermen og manuell
-   tildeling.
-3. **Steg 11C:** vikarregisteret og reglene.
+1. Skriv `overviewCounts`, og kjør `flutter analyze` og testene i alle pakkene, og
+   `npm test` og `npm run test:emulator:ci` i `functions`.
+2. **Steg 11C:** vikarregisteret og reglene i admin web.
 
 ## Prøv selv i emulatoren
+
+**Admin web (steg 11B):** seed på nytt, kjør `flutter run -d chrome` i `apps/admin_web`
+og logg inn som Rita Rektorsen med `00000001`. Meld fravær som Eva i appen,
+og se oppdraget dukke opp, gå ut og bli dekket eller eskalert.
 
 **Lærerappen (steg 10B):** seed på nytt og logg inn som Eva Fjeld (`staff-5a`) med
 `00000007`. Meld fravær for i morgen og se kvitteringen. Logg inn som
@@ -380,7 +398,7 @@ i en test. Svaret har oppdragene og når første forespørsel går ut. Bekreft o
 ## Kjente problemer
 
 - **Dart-koden for steg 9A, 9B1, 9B2 og 10B er skrevet uten tilgang til Dart og
-  Flutter**, og emulatortestene er bare kjørt mot minnedatabasen. Kjør alt før commit.
+  Flutter.** Fra 11B analyseres Dart her, men widgettestene kjøres bare hos Eirik.
 - Pushen «timene dine er dekket» sendes ikke i stilletiden, og kommer ikke senere.
 - Vakten for regel 11 kan stoppe en uskyldig beskjed til vikaren, for eksempel med ordet
   «lege» om noe annet. Da må læreren skrive den om.

@@ -9,9 +9,10 @@ import { buildEscalation, type RankedCandidate } from "../domain/escalation_pack
 import { planEscalationAlerts } from "../domain/escalation_alerts";
 import { adminTaskId, decisionId, escalationId, manualAssignmentId } from "../domain/ids";
 import { internalAlternatives } from "../domain/internal_alternatives";
-import { decideManualAssignment } from "../domain/manual_assignment";
+import { ASSIGNABLE, decideManualAssignment } from "../domain/manual_assignment";
 import { firstDispatchAt, maySendAt } from "../domain/quiet_hours";
 import type {
+  ManualAssignmentRefusal,
   AdminTask,
   AssignManuallyResponse,
   Escalation,
@@ -38,7 +39,9 @@ import { transitionOffer, transitionShift } from "./transition";
 //                      transaction
 //   alertEscalations   the tick, every minute: push to the admins, SMS after
 //                      two minutes (domain/escalation_alerts.ts)
-//   assignManually     admin: a substitute she has talked to
+//   assignManually     admin: a substitute she has talked to. Since step
+//                      11B also before escalation, and after "solved
+//                      inside the school" (decisions/0021)
 //   sendNewWave        admin: a new, wider wave
 //   resolveEscalation  admin: solved inside the school
 //   closeEscalations   withdrawAbsence: the absence was withdrawn
@@ -338,7 +341,7 @@ export async function assignManually(
   const now = clock.now().toISOString();
   const shift = await readDoc("shift", docRef(db, "shift", request.shiftId));
   if (shift === null) {
-    return { assigned: false, refusal: "not_escalated" };
+    return { assigned: false, refusal: "not_open" };
   }
 
   // The engine, with "already asked" off: which hard filter would stop her?
@@ -365,13 +368,32 @@ export async function assignManually(
     return { assigned: false, refusal: decision.refusal };
   }
 
-  const assigned = await db.runTransaction(async (tx) => {
+  const refusal = await db.runTransaction(async (tx): Promise<ManualAssignmentRefusal | null> => {
     const at = clock.now().toISOString();
     const current = await readDoc("shift", docRef(db, "shift", shift.id), tx);
     const escalation = await openEscalationOf(db, tx, shift.id);
     const close = await prepareClose(db, tx, escalation);
-    if (current === null || current.data.status !== "escalated") {
-      return false;
+    const offers = await readQuery("offer", collection(db, "offer").where("shiftId", "==", shift.id), tx);
+    // The status again, inside the transaction: a substitute may have taken
+    // it since the check above.
+    if (current === null) {
+      return "not_open";
+    }
+    if (current.data.status === "claimed") {
+      return "claimed";
+    }
+    if (!ASSIGNABLE.includes(current.data.status)) {
+      return "not_open";
+    }
+    // Open offers close without a message: the offer is simply gone from
+    // the app (decisions/0021). Sent ones are superseded, as when someone
+    // else takes it; queued ones never went out.
+    for (const offer of offers) {
+      if (offer.data.status === "sent") {
+        transitionOffer(tx, db, offer, { to: "superseded" });
+      } else if (offer.data.status === "queued") {
+        transitionOffer(tx, db, offer, { to: "withdrawn" });
+      }
     }
     transitionShift(
       tx,
@@ -402,10 +424,10 @@ export async function assignManually(
       feedback: null,
     });
     close("manual_assignment", admin.staffId, at);
-    return true;
+    return null;
   });
-  if (!assigned) {
-    return { assigned: false, refusal: "not_escalated" };
+  if (refusal !== null) {
+    return { assigned: false, refusal };
   }
   await notifyAssigned(deps, shift, request.substituteId);
   return { assigned: true, refusal: null };

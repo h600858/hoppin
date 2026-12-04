@@ -1,3 +1,6 @@
+export 'src/admin/admin_actions.dart';
+export 'src/admin/admin_data.dart';
+export 'src/admin/overview_counts.dart';
 export 'src/auth/auth_claims.dart';
 export 'src/auth/auth_service.dart';
 export 'src/auth/phone_number.dart';

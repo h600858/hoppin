@@ -9,7 +9,7 @@ import type { Absence, Escalation, SchoolConfig } from "../generated/types";
 import { staffAuth, substituteAuth } from "../testing/auth";
 import { put, seedBjorkelia, testDb } from "../testing/emulator";
 import { type RecordingGateways, recordingGateways } from "../testing/gateways";
-import { declineOffer } from "./answers";
+import { claimShift, declineOffer } from "./answers";
 import { buildShiftsForAbsence } from "./build_shifts";
 import { messageId } from "./dispatch";
 import { tickSchool } from "./tick";
@@ -216,15 +216,54 @@ describe("assignManually", () => {
     expect((await shift()).status).toBe("escalated");
   });
 
-  it("refuses when the shift is not escalated, and someone outside the pool", async () => {
-    now = "2026-11-19T05:40:00.000Z";
-    await at(now);
-    const [someone] = (await readQuery("substitute", collection(db, "substitute"))).map((s) => s.id);
-    expect((await handleAssignManually({ shiftId: SHIFT, substituteId: someone! }, REKTOR, deps())).refusal).toBe("not_escalated");
-    await at("2026-11-19T06:00:00.000Z");
+  it("refuses someone outside the pool", async () => {
+    await untilEscalated();
     expect((await handleAssignManually({ shiftId: SHIFT, substituteId: "sub-unknown" }, REKTOR, deps())).refusal).toBe(
       "not_in_pool",
     );
+  });
+
+  // Step 11B: at any time, not only after escalation (decisions/0021).
+  it("assigns before the deadline: the open offers close without a message", async () => {
+    await at("2026-11-19T05:30:00.000Z");
+    const sent = (await offers()).filter((o) => o.data.status === "sent");
+    const chosen = sent[0]!.data.substituteId;
+    const before = new Set((await readQuery("message", collection(db, "message"))).map((m) => m.id));
+    now = "2026-11-19T05:40:00.000Z";
+
+    expect(await handleAssignManually({ shiftId: SHIFT, substituteId: chosen }, REKTOR, deps())).toEqual({
+      assigned: true,
+      refusal: null,
+    });
+    expect((await shift()).status).toBe("manually_assigned");
+    const after = await offers();
+    expect(after.filter((o) => o.data.status === "sent")).toEqual([]);
+    expect(after.filter((o) => o.data.status === "queued")).toEqual([]);
+    expect(after.filter((o) => o.data.status === "superseded")).toHaveLength(sent.length);
+    expect(await escalations()).toEqual([]);
+    // Only the confirmation to the one assigned.
+    const messages = await readQuery("message", collection(db, "message"));
+    const fresh = messages.filter((m) => !before.has(m.id));
+    expect(fresh.map((m) => [m.data.kind, m.data.recipientId])).toEqual([["assigned", chosen]]);
+  });
+
+  it("refuses while a substitute is taking it, and when it is covered", async () => {
+    await at("2026-11-19T05:30:00.000Z");
+    const [first, second] = (await offers()).filter((o) => o.data.status === "sent");
+    now = "2026-11-19T05:35:00.000Z";
+    await claimShift(
+      deps(),
+      { tenantId: "fjellvik", substituteId: first!.data.substituteId },
+      { offerId: first!.id, idempotencyKey: "kari-claim-0001" },
+    );
+    expect((await shift()).status).toBe("claimed");
+    const answer = await handleAssignManually({ shiftId: SHIFT, substituteId: second!.data.substituteId }, REKTOR, deps());
+    expect(answer).toEqual({ assigned: false, refusal: "claimed" });
+
+    await at("2026-11-19T05:38:00.000Z");
+    expect((await shift()).status).toBe("confirmed");
+    const covered = await handleAssignManually({ shiftId: SHIFT, substituteId: second!.data.substituteId }, REKTOR, deps());
+    expect(covered).toEqual({ assigned: false, refusal: "not_open" });
   });
 
   it("is only for admins at the school", async () => {

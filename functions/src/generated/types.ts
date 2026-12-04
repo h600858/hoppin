@@ -19,7 +19,8 @@ export type LocalDate = string;
 export type LocalTime = string;
 export type AbsenceRefusal = "ends_before_start" | "in_the_past" | "too_long" | "note_sensitive";
 export type ManualAssignmentRefusal =
-  | "not_escalated"
+  | "not_open"
+  | "claimed"
   | "ended"
   | "not_in_pool"
   | "police_certificate"
@@ -319,7 +320,7 @@ export interface RegisterPushTokenResponse {
   ok: true;
 }
 /**
- * An admin gives an escalated shift to a substitute she has talked to (plan 7.7). The hard filters still apply, except already asked and open offer. The police certificate always applies.
+ * An admin gives a shift to a substitute she has talked to (plan 7.7): escalated, and since step 11B also waiting, being offered or solved inside the school. Open offers on it close. The hard filters still apply, except already asked and open offer. The police certificate always applies.
  */
 export interface AssignManuallyRequest {
   shiftId: DocumentId;
@@ -328,7 +329,7 @@ export interface AssignManuallyRequest {
 export interface AssignManuallyResponse {
   assigned: boolean;
   /**
-   * Why not, when assigned is false: the shift is no longer escalated or has ended, the substitute is not in the school's pool, or the hard filter that stopped it.
+   * Why not, when assigned is false. not_open: the shift is covered, withdrawn or cancelled. claimed: a substitute is taking it right now, in the undo window. ended: the shift is over. not_in_pool: not one of the school's substitutes. Otherwise the hard filter that stopped it.
    */
   refusal: ManualAssignmentRefusal | null;
 }

@@ -841,7 +841,7 @@ export const schemas = [
       },
       "AssignManuallyRequest": {
         "title": "AssignManuallyRequest",
-        "description": "An admin gives an escalated shift to a substitute she has talked to (plan 7.7). The hard filters still apply, except already asked and open offer. The police certificate always applies.",
+        "description": "An admin gives a shift to a substitute she has talked to (plan 7.7): escalated, and since step 11B also waiting, being offered or solved inside the school. Open offers on it close. The hard filters still apply, except already asked and open offer. The police certificate always applies.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -870,13 +870,14 @@ export const schemas = [
             "type": "boolean"
           },
           "refusal": {
-            "description": "Why not, when assigned is false: the shift is no longer escalated or has ended, the substitute is not in the school's pool, or the hard filter that stopped it.",
+            "description": "Why not, when assigned is false. not_open: the shift is covered, withdrawn or cancelled. claimed: a substitute is taking it right now, in the undo window. ended: the shift is over. not_in_pool: not one of the school's substitutes. Otherwise the hard filter that stopped it.",
             "anyOf": [
               {
                 "title": "ManualAssignmentRefusal",
                 "type": "string",
                 "enum": [
-                  "not_escalated",
+                  "not_open",
+                  "claimed",
                   "ended",
                   "not_in_pool",
                   "police_certificate",
